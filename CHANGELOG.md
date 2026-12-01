@@ -2,6 +2,9 @@
 
 ## Unreleased (0.1.0-dev)
 
+- `Security\SecurityEvent`: typed signal vocabulary (`CATALOG` of types and the attributes each always
+  carries) for login, OTP, sign-up, token use, orders, payouts, refunds, webhooks and denials.
+  `AuthenticatedRequest` gains an optional `credentialId` (a token's jti).
 - First handwritten contracts package, conforming to Silokit/contracts 0.2.0
   (`143525ad18eca54254e722a156a6af0243a08420`).
 - Error codes, currencies, identifiers, timestamps, canonical JSON, idempotency rule, ledger balance,

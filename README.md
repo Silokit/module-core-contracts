@@ -20,9 +20,9 @@ interfaces. Every other PHP package depends on this one, and only this one, at b
 | `Ledger` | `JournalLine`, `Direction`, `JournalRules` (per-currency balance) |
 | `Audit` | `AuditChain` (hash chain and checkpoint verification), `AuditWriter`, `AuditResult` |
 | `Lifecycle` | `StateMachine`, `Transition`, `Machines` (14 Foundation v1 lifecycles) |
-| `Context` | `SiloContext` (immutable, verified), `Principal` (PERSONA or service principal), `SecurityContext`, `SiloResolver` |
+| `Context` | `SiloContext` (immutable, verified), `Principal` (PERSONA or service principal), `SecurityContext`, `SiloResolver`, `AuthenticatedRequest` (optionally carries the credential id, never the credential, for replay detection) |
 | `Policy` | `PolicyDecisionPoint` (deny by default), `Authorization` (Policy + Audit, what modules call), `PolicyRequest`, `PolicyDecision`, `Effect` |
-| `Security` | `FreezeScope`, `FreezeCheck` (the `no_active_freeze` guard), `FreezeGuard::assertNotFrozen()`, `SecuritySignals` + `SignalDecision` (report events to Sniffer Dog) |
+| `Security` | `FreezeScope`, `FreezeCheck` (the `no_active_freeze` guard), `FreezeGuard::assertNotFrozen()`, `SecuritySignals` + `SignalDecision` (report events to Sniffer Dog), `SecurityEvent` (the typed event vocabulary: use it instead of free strings, so a rule can't silently miss) |
 | `Event` | `EventEnvelope`, `Outbox` (transactional), `Consumer`, `EventTransaction` (receipt + effect atomically) |
 | `Module` | `ModuleRegistry`, `Extension`, `ModuleNotInstalled` (D6), `ModuleSecurityScan` + `ModuleScanResult` (install-time scan) |
 

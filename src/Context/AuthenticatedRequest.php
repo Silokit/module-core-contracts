@@ -16,6 +16,8 @@ final class AuthenticatedRequest
         public readonly SecurityContext $security,
         /** The Silo the caller asked for (X-Silo-Id or facade siloId): a hint, not a grant. */
         public readonly ?string $requestedSiloId,
+        /** The id (jti) of the access credential used, never the credential itself; lets Sniffer Dog spot replay (smell 2). */
+        public readonly ?string $credentialId = null,
     ) {
     }
 }
