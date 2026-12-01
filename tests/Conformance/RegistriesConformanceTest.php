@@ -8,6 +8,10 @@ use SiloKit\Contracts\Audit\AuditResult;
 use SiloKit\Contracts\Context\AuthenticationAssurance;
 use SiloKit\Contracts\Context\RiskLevel;
 use SiloKit\Contracts\Error\ErrorCode;
+use SiloKit\Contracts\Error\ProblemDetails;
+use SiloKit\Contracts\Error\SiloKitException;
+use SiloKit\Contracts\Identifier\Id;
+use SiloKit\Contracts\Idempotency\IdempotencyKey;
 use SiloKit\Contracts\Identifier\IdType;
 use SiloKit\Contracts\Identifier\SiloId;
 use SiloKit\Contracts\Idempotency\IdempotencyStatus;
@@ -83,5 +87,28 @@ final class RegistriesConformanceTest extends ContractsTestCase
     public function testTimestampPatternMatches(): void
     {
         self::assertSame(Timestamp::PATTERN, self::json('schemas/common/timestamp.schema.json')['pattern']);
+    }
+
+    public function testIdempotencyKeyPatternMatches(): void
+    {
+        self::assertSame(IdempotencyKey::PATTERN, self::json('schemas/idempotency/key.schema.json')['pattern']);
+    }
+
+    public function testProblemDetailsMatchTheErrorFixtureAndSchemaShape(): void
+    {
+        $fixture = self::json('fixtures/valid/common__error__denied.json');
+        $problem = ProblemDetails::for(new SiloKitException(ErrorCode::PolicyDenied),
+            Id::of(IdType::Request, $fixture['request_id']), Id::of(IdType::Correlation, $fixture['correlation_id']));
+        unset($fixture['title'], $problem['title']); // titles are prose
+        self::assertSame($fixture, $problem);
+
+        $schema = self::json('schemas/common/error.schema.json');
+        $internal = ProblemDetails::for(new \RuntimeException('SQLSTATE secret dsn=pgsql:password=x'),
+            Id::of(IdType::Request, $fixture['request_id']), Id::of(IdType::Correlation, $fixture['correlation_id']), 'leak');
+        self::assertSame('INTERNAL_ERROR', $internal['code']);
+        self::assertArrayNotHasKey('detail', $internal);
+        self::assertStringNotContainsString('password', json_encode($internal));
+        self::assertSame([], array_diff(array_keys($internal), array_keys($schema['properties'])));
+        self::assertSame([], array_diff($schema['required'], array_keys($internal)));
     }
 }

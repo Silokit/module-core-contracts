@@ -11,12 +11,12 @@ interfaces. Every other PHP package depends on this one, and only this one, at b
 
 | Namespace | What |
 | --- | --- |
-| `Error` | `ErrorCode` (all 29 contract codes, with HTTP status and retryability), `SiloKitException`, `ContractViolation` |
+| `Error` | `ErrorCode` (all 29 contract codes, with HTTP status and retryability), `SiloKitException`, `ContractViolation`, `ProblemDetails` (RFC 9457 body that never leaks internal messages) |
 | `Money` | `Currency` (registry and scales), `Money` (integer minor units, never floats), `Allocation` (largest remainder) |
 | `Identifier` | `IdType` + `Id` (prefixed ULIDs, generation), `SiloId` |
 | `Time` | `Timestamp` (RFC 3339 UTC `Z`), `Clock` |
 | `Json` | `CanonicalJson` (RFC 8785 subset, SHA-256 digests) |
-| `Idempotency` | `RequestFingerprint`, `IdempotencyRule`, `IdempotencyStatus`, `Scope` (hub or one Silo), `IdempotencyStore` |
+| `Idempotency` | `IdempotencyKey`, `RequestFingerprint`, `IdempotencyRule`, `IdempotencyStatus`, `Scope` (hub or one Silo), `IdempotencyStore` |
 | `Ledger` | `JournalLine`, `Direction`, `JournalRules` (per-currency balance) |
 | `Audit` | `AuditChain` (hash chain and checkpoint verification), `AuditWriter`, `AuditResult` |
 | `Lifecycle` | `StateMachine`, `Transition`, `Machines` (14 Foundation v1 lifecycles) |
