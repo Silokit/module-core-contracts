@@ -24,7 +24,7 @@ interfaces. Every other PHP package depends on this one, and only this one, at b
 | `Policy` | `PolicyDecisionPoint` (deny by default), `Authorization` (Policy + Audit, what modules call), `PolicyRequest`, `PolicyDecision`, `Effect` |
 | `Security` | `FreezeScope`, `FreezeCheck` (the `no_active_freeze` guard), `FreezeGuard::assertNotFrozen()`, `SecuritySignals` + `SignalDecision` (report events to Sniffer Dog) |
 | `Event` | `EventEnvelope`, `Outbox` (transactional), `Consumer`, `EventTransaction` (receipt + effect atomically) |
-| `Module` | `ModuleRegistry`, `Extension`, `ModuleNotInstalled` (D6) |
+| `Module` | `ModuleRegistry`, `Extension`, `ModuleNotInstalled` (D6), `ModuleSecurityScan` + `ModuleScanResult` (install-time scan) |
 
 ## Deliberately not here
 
