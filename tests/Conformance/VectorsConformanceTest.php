@@ -5,6 +5,12 @@ declare(strict_types=1);
 namespace SiloKit\Contracts\Tests\Conformance;
 
 use SiloKit\Contracts\Audit\AuditChain;
+use SiloKit\Contracts\Event\EventEnvelope;
+use SiloKit\Contracts\Identifier\Id;
+use SiloKit\Contracts\Identifier\IdType;
+use SiloKit\Contracts\Identifier\SiloId;
+use SiloKit\Contracts\Idempotency\Scope;
+use SiloKit\Contracts\Time\Timestamp;
 use SiloKit\Contracts\Error\ContractViolation;
 use SiloKit\Contracts\Error\SiloKitException;
 use SiloKit\Contracts\Idempotency\IdempotencyRule;
@@ -93,5 +99,19 @@ final class VectorsConformanceTest extends ContractsTestCase
     {
         $fixture = self::json('fixtures/valid/common__money__zar.json');
         self::assertSame($fixture, Money::fromContract($fixture)->toContract());
+    }
+
+    public function testEnvelopeRebuildsTheGoldenFixtureExactly(): void
+    {
+        $fixture = self::json('fixtures/valid/event__envelope__order-created.json');
+        $envelope = new EventEnvelope(
+            Id::of(IdType::Event, $fixture['event_id']), $fixture['event_type'], $fixture['event_version'],
+            Scope::silo(SiloId::of($fixture['scope']['silo_id'])),
+            $fixture['aggregate']['type'], $fixture['aggregate']['id'], $fixture['aggregate']['sequence'],
+            Timestamp::parse($fixture['occurred_at']), $fixture['producer'],
+            Id::of(IdType::Correlation, $fixture['correlation_id']), $fixture['causation_id'],
+            Id::of(IdType::Request, $fixture['request_id']), $fixture['data'],
+        );
+        self::assertSame($fixture, $envelope->toContract());
     }
 }
