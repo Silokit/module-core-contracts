@@ -22,7 +22,7 @@ interfaces. Every other PHP package depends on this one, and only this one, at b
 | `Lifecycle` | `StateMachine`, `Transition`, `Machines` (14 Foundation v1 lifecycles) |
 | `Context` | `SiloContext` (immutable, verified), `Principal` (PERSONA or service principal), `SecurityContext`, `SiloResolver` |
 | `Policy` | `PolicyDecisionPoint` (deny by default), `Authorization` (Policy + Audit, what modules call), `PolicyRequest`, `PolicyDecision`, `Effect` |
-| `Security` | `FreezeScope`, `FreezeCheck` (the `no_active_freeze` guard), `FreezeGuard::assertNotFrozen()` |
+| `Security` | `FreezeScope`, `FreezeCheck` (the `no_active_freeze` guard), `FreezeGuard::assertNotFrozen()`, `SecuritySignals` + `SignalDecision` (report events to Sniffer Dog) |
 | `Event` | `EventEnvelope`, `Outbox` (transactional), `Consumer`, `EventTransaction` (receipt + effect atomically) |
 | `Module` | `ModuleRegistry`, `Extension`, `ModuleNotInstalled` (D6) |
 
