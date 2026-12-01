@@ -3,7 +3,15 @@
     "description": "SiloKit framework-neutral contracts for PHP: value objects, enums, lifecycles, exceptions and service interfaces. No database, no policy engine, no storage.",
     "type": "library",
     "license": "proprietary",
-    "keywords": ["silokit", "contracts", "multi-tenant", "ledger", "escrow", "policy", "audit"],
+    "keywords": [
+        "silokit",
+        "contracts",
+        "multi-tenant",
+        "ledger",
+        "escrow",
+        "policy",
+        "audit"
+    ],
     "require": {
         "php": "^8.2",
         "ext-bcmath": "*",
@@ -35,6 +43,9 @@
         "silokit": {
             "module-type": "core-contracts",
             "contracts-version": "0.2.0"
+        },
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
         }
     }
 }
