@@ -2,6 +2,8 @@
 
 ## Unreleased (0.1.0-dev)
 
+- `Database\SiloWork` and `WorkTransaction` (D28): atomic module work with transactional Audit and
+  Outbox.
 - `Security\SecurityEvent`: typed signal vocabulary (`CATALOG` of types and the attributes each always
   carries) for login, OTP, sign-up, token use, orders, payouts, refunds, webhooks and denials.
   `AuthenticatedRequest` gains an optional `credentialId` (a token's jti).
