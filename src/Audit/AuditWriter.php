@@ -6,10 +6,12 @@ namespace SiloKit\Contracts\Audit;
 
 use SiloKit\Contracts\Context\SiloContext;
 use SiloKit\Contracts\Error\SiloKitException;
+use SiloKit\Contracts\Policy\Effect;
 
 /**
- * Append-only, hash-chained audit. Sensitive operations fail closed if the record cannot be written.
- * Never pass secrets, tokens or credentials.
+ * Append-only, hash-chained audit (contracts `schemas/audit/record`). Sensitive operations fail closed
+ * if the record can't be written. Never pass secrets, tokens or credentials; implementations also
+ * redact never-log fields as a backstop.
  */
 interface AuditWriter
 {
@@ -24,10 +26,11 @@ interface AuditWriter
         string $action,
         string $resourceType,
         ?string $resourceId,
-        string $result,
+        AuditResult $result,
         ?string $reason = null,
         ?array $before = null,
         ?array $after = null,
-        ?string $decisionId = null,
+        ?Effect $decision = null,
+        ?string $policyVersion = null,
     ): string;
 }

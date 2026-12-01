@@ -18,7 +18,7 @@ interfaces. Every other PHP package depends on this one, and only this one, at b
 | `Json` | `CanonicalJson` (RFC 8785 subset, SHA-256 digests) |
 | `Idempotency` | `RequestFingerprint`, `IdempotencyRule`, `IdempotencyStatus`, `Scope` (hub or one Silo), `IdempotencyStore` |
 | `Ledger` | `JournalLine`, `Direction`, `JournalRules` (per-currency balance) |
-| `Audit` | `AuditChain` (hash chain and checkpoint verification), `AuditWriter` |
+| `Audit` | `AuditChain` (hash chain and checkpoint verification), `AuditWriter`, `AuditResult` |
 | `Lifecycle` | `StateMachine`, `Transition`, `Machines` (14 Foundation v1 lifecycles) |
 | `Context` | `SiloContext` (immutable, verified), `Principal` (PERSONA or service principal), `SecurityContext`, `SiloResolver` |
 | `Policy` | `PolicyDecisionPoint` (deny by default), `PolicyRequest`, `PolicyDecision`, `Effect` |

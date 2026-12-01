@@ -14,6 +14,8 @@ final class PolicyDecision
         public readonly Effect $effect,
         public readonly array $matchedRules,
         public readonly string $reason,
+        /** Version of the policy document that decided, or null when no document applied. */
+        public readonly ?string $policyVersion = null,
     ) {
     }
 

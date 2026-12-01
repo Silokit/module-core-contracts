@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SiloKit\Contracts\Tests\Conformance;
 
+use SiloKit\Contracts\Audit\AuditResult;
 use SiloKit\Contracts\Context\AuthenticationAssurance;
 use SiloKit\Contracts\Context\RiskLevel;
 use SiloKit\Contracts\Error\ErrorCode;
@@ -71,6 +72,12 @@ final class RegistriesConformanceTest extends ContractsTestCase
     {
         $effects = array_unique(array_column(self::json('conformance/vectors/policy-evaluation.json')['rules'], 'effect'));
         self::assertEqualsCanonicalizing(array_column(Effect::cases(), 'value'), array_values($effects));
+    }
+
+    public function testAuditResultsMatch(): void
+    {
+        $result = self::json('schemas/audit/record.schema.json')['properties']['result'];
+        self::assertSame($result['enum'], array_column(AuditResult::cases(), 'value'));
     }
 
     public function testTimestampPatternMatches(): void
