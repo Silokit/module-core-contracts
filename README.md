@@ -1,0 +1,42 @@
+# silokit/module-core-contracts
+
+Framework-neutral PHP contracts for SiloKit: value objects, enums, lifecycles, exceptions and service
+interfaces. Every other PHP package depends on this one, and only this one, at build time
+(spec v12.1.1 §4.1, §5.3).
+
+**Status:** 0.1.0-dev, conforming to [Silokit/contracts](https://github.com/Silokit/contracts) **0.2.0**
+(pinned in `../contracts.lock.json`). Not released.
+
+## Contains
+
+| Namespace | What |
+| --- | --- |
+| `Error` | `ErrorCode` (all 29 contract codes, with HTTP status and retryability), `SiloKitException`, `ContractViolation` |
+| `Money` | `Currency` (registry and scales), `Money` (integer minor units, never floats), `Allocation` (largest remainder) |
+| `Identifier` | `IdType` + `Id` (prefixed ULIDs, generation), `SiloId` |
+| `Time` | `Timestamp` (RFC 3339 UTC `Z`), `Clock` |
+| `Json` | `CanonicalJson` (RFC 8785 subset, SHA-256 digests) |
+| `Idempotency` | `RequestFingerprint`, `IdempotencyRule`, `IdempotencyStatus`, `Scope` (hub or one Silo), `IdempotencyStore` |
+| `Ledger` | `JournalLine`, `Direction`, `JournalRules` (per-currency balance) |
+| `Audit` | `AuditChain` (hash chain and checkpoint verification), `AuditWriter` |
+| `Lifecycle` | `StateMachine`, `Transition`, `Machines` (14 Foundation v1 lifecycles) |
+| `Context` | `SiloContext` (immutable, verified), `Principal` (PERSONA or service principal), `SecurityContext`, `SiloResolver` |
+| `Policy` | `PolicyDecisionPoint` (deny by default), `PolicyRequest`, `PolicyDecision`, `Effect` |
+| `Event` | `EventEnvelope`, `Outbox` (transactional) |
+| `Module` | `ModuleRegistry`, `Extension`, `ModuleNotInstalled` (D6) |
+
+## Deliberately not here
+
+No database access, policy engine, audit storage, Silo resolver or payment-provider code. Those live
+in `module-core`, `module-security` and `module-ecommerce`.
+
+## Rules
+
+- **The contracts win.** If this code and the pinned contracts differ, this code is wrong. The
+  conformance suite compares every error code, currency, identifier prefix, lifecycle transition,
+  guard and source label, and runs the canonical-hash, idempotency, ledger, allocation and
+  audit-chain vectors.
+- **Proposed transitions are off.** `proposed:F#` transitions (for example escrow `REVERSED`, F3) are
+  excluded unless a caller passes `includeProposed: true`. Production code must not.
+- **Guards are the caller's job.** `StateMachine::require()` returns the transition and its guard
+  names; the implementing module enforces every guard before persisting the new state.

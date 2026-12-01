@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SiloKit\Contracts\Tests\Conformance;
+
+use SiloKit\Contracts\Context\AuthenticationAssurance;
+use SiloKit\Contracts\Context\RiskLevel;
+use SiloKit\Contracts\Error\ErrorCode;
+use SiloKit\Contracts\Identifier\IdType;
+use SiloKit\Contracts\Identifier\SiloId;
+use SiloKit\Contracts\Idempotency\IdempotencyStatus;
+use SiloKit\Contracts\Money\Currency;
+use SiloKit\Contracts\Policy\Effect;
+use SiloKit\Contracts\Time\Timestamp;
+
+final class RegistriesConformanceTest extends ContractsTestCase
+{
+    public function testErrorCodesMatchContractExactly(): void
+    {
+        $expected = array_map(
+            static fn (array $e): array => [$e['code'], $e['http_status'], $e['retryable']],
+            self::json('schemas/common/error-codes.json')['errors'],
+        );
+        $actual = array_map(static fn (ErrorCode $c): array => [$c->value, $c->httpStatus(), $c->retryable()], ErrorCode::cases());
+        self::assertSame($expected, $actual);
+    }
+
+    public function testCurrencyRegistryMatches(): void
+    {
+        $expected = array_map(static fn (array $c): int => $c['minor_unit_scale'], self::json('schemas/common/currency-registry.json')['currencies']);
+        ksort($expected);
+        $actual = Currency::REGISTRY;
+        ksort($actual);
+        self::assertSame($expected, $actual);
+    }
+
+    public function testEveryIdentifierSchemaHasAMatchingPrefix(): void
+    {
+        $schemas = [];
+        foreach (glob(self::dir() . '/schemas/common/id-*.schema.json') as $file) {
+            $name = substr(basename($file, '.schema.json'), 3);
+            $schemas[$name] = json_decode((string) file_get_contents($file), true)['pattern'];
+        }
+        self::assertSame(SiloId::PATTERN, $schemas['silo']);
+        unset($schemas['silo']);
+
+        $actual = [];
+        foreach (IdType::cases() as $type) {
+            $actual[$type->value] = '^' . $type->prefix() . '[0-9A-HJKMNP-TV-Z]{26}$';
+        }
+        ksort($schemas);
+        ksort($actual);
+        self::assertSame($schemas, $actual);
+    }
+
+    public function testSecurityContextEnumsMatch(): void
+    {
+        $props = self::json('schemas/common/security-context.schema.json')['properties'];
+        self::assertSame($props['authentication_assurance']['enum'], array_column(AuthenticationAssurance::cases(), 'value'));
+        self::assertSame($props['risk_level']['enum'], array_column(RiskLevel::cases(), 'value'));
+    }
+
+    public function testIdempotencyStatusesMatch(): void
+    {
+        $machine = self::yaml('state-machines/idempotency-record.v1.yaml');
+        self::assertEqualsCanonicalizing($machine['states'], array_column(IdempotencyStatus::cases(), 'value'));
+    }
+
+    public function testPolicyEffectsMatchVectors(): void
+    {
+        $effects = array_unique(array_column(self::json('conformance/vectors/policy-evaluation.json')['rules'], 'effect'));
+        self::assertEqualsCanonicalizing(array_column(Effect::cases(), 'value'), array_values($effects));
+    }
+
+    public function testTimestampPatternMatches(): void
+    {
+        self::assertSame(Timestamp::PATTERN, self::json('schemas/common/timestamp.schema.json')['pattern']);
+    }
+}

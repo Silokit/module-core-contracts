@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SiloKit\Contracts\Tests\Conformance;
+
+use SiloKit\Contracts\Audit\AuditChain;
+use SiloKit\Contracts\Error\ContractViolation;
+use SiloKit\Contracts\Error\SiloKitException;
+use SiloKit\Contracts\Idempotency\IdempotencyRule;
+use SiloKit\Contracts\Idempotency\IdempotencyStatus;
+use SiloKit\Contracts\Idempotency\RequestFingerprint;
+use SiloKit\Contracts\Json\CanonicalJson;
+use SiloKit\Contracts\Ledger\Direction;
+use SiloKit\Contracts\Ledger\JournalLine;
+use SiloKit\Contracts\Ledger\JournalRules;
+use SiloKit\Contracts\Money\Allocation;
+use SiloKit\Contracts\Money\Money;
+
+final class VectorsConformanceTest extends ContractsTestCase
+{
+    public function testCanonicalHashVectors(): void
+    {
+        $vectors = self::json('conformance/vectors/canonical-hash.json', false);
+        foreach ($vectors->cases as $case) {
+            $request = ['operation' => $case->operation, 'path_params' => $case->path_params, 'body' => $case->body];
+            self::assertSame($case->canonical, CanonicalJson::encode($request), $case->name);
+            self::assertSame($case->hash, RequestFingerprint::of($case->operation, $case->path_params, $case->body), $case->name);
+        }
+        foreach ($vectors->rejected_bodies as $body) {
+            try {
+                CanonicalJson::encode($body);
+                self::fail('Floats must be rejected.');
+            } catch (ContractViolation) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testIdempotencyVectors(): void
+    {
+        foreach (self::json('conformance/vectors/idempotency.json')['cases'] as $case) {
+            $existing = $case['existing'];
+            try {
+                $outcome = IdempotencyRule::decide(
+                    $existing === null ? null : IdempotencyStatus::from($existing['status']),
+                    $existing['request_hash'] ?? null,
+                    $case['incoming_hash'],
+                )->value;
+            } catch (SiloKitException $e) {
+                $outcome = $e->errorCode->value;
+            }
+            self::assertSame($case['outcome'], $outcome, $case['name']);
+        }
+    }
+
+    public function testLedgerBalanceVectors(): void
+    {
+        $vectors = self::json('conformance/vectors/ledger-balance.json');
+        foreach ($vectors['cases'] as $case) {
+            $error = null;
+            try {
+                $lines = array_map(static fn (array $l): JournalLine => new JournalLine(
+                    $l['account_id'], Direction::from($l['direction']), Money::fromContract($l['amount'])), $case['lines']);
+                JournalRules::assertBalanced($lines, $vectors['accounts']);
+            } catch (SiloKitException $e) {
+                $error = $e->errorCode->value;
+            }
+            self::assertSame($case['error'], $error, $case['name']);
+        }
+    }
+
+    public function testAllocationVectors(): void
+    {
+        foreach (self::json('conformance/vectors/fee-and-allocation.json')['allocations'] as $case) {
+            $shares = Allocation::largestRemainder($case['total'], $case['weights']);
+            ksort($shares);
+            $expected = $case['shares'];
+            ksort($expected);
+            self::assertSame($expected, $shares, $case['name']);
+        }
+    }
+
+    public function testAuditChainVectors(): void
+    {
+        $vectors = self::json('conformance/vectors/audit-chain.json');
+        foreach ($vectors['cases'] as $case) {
+            self::assertSame($case['valid'], AuditChain::verify($case['records'], $vectors['checkpoint']), $case['name']);
+        }
+    }
+
+    public function testValidMoneyFixturesParseAndRoundTrip(): void
+    {
+        $fixture = self::json('fixtures/valid/common__money__zar.json');
+        self::assertSame($fixture, Money::fromContract($fixture)->toContract());
+    }
+}
