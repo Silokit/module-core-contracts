@@ -22,7 +22,7 @@ interfaces. Every other PHP package depends on this one, and only this one, at b
 | `Lifecycle` | `StateMachine`, `Transition`, `Machines` (14 Foundation v1 lifecycles) |
 | `Context` | `SiloContext` (immutable, verified), `Principal` (PERSONA or service principal), `SecurityContext`, `SiloResolver` |
 | `Policy` | `PolicyDecisionPoint` (deny by default), `PolicyRequest`, `PolicyDecision`, `Effect` |
-| `Event` | `EventEnvelope`, `Outbox` (transactional) |
+| `Event` | `EventEnvelope`, `Outbox` (transactional), `Consumer`, `EventTransaction` (receipt + effect atomically) |
 | `Module` | `ModuleRegistry`, `Extension`, `ModuleNotInstalled` (D6) |
 
 ## Deliberately not here
