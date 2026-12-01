@@ -17,6 +17,7 @@ use SiloKit\Contracts\Identifier\SiloId;
 use SiloKit\Contracts\Idempotency\IdempotencyStatus;
 use SiloKit\Contracts\Money\Currency;
 use SiloKit\Contracts\Policy\Effect;
+use SiloKit\Contracts\Security\FreezeScope;
 use SiloKit\Contracts\Time\Timestamp;
 
 final class RegistriesConformanceTest extends ContractsTestCase
@@ -110,5 +111,11 @@ final class RegistriesConformanceTest extends ContractsTestCase
         self::assertStringNotContainsString('password', json_encode($internal));
         self::assertSame([], array_diff(array_keys($internal), array_keys($schema['properties'])));
         self::assertSame([], array_diff($schema['required'], array_keys($internal)));
+    }
+
+    public function testFreezeScopesMatch(): void
+    {
+        self::assertSame(self::json('schemas/security/freeze.schema.json')['properties']['scope']['enum'], array_column(FreezeScope::cases(), 'value'));
+        self::assertSame(self::json('schemas/security/create-freeze-request.schema.json')['properties']['scope']['enum'], array_column(FreezeScope::cases(), 'value'));
     }
 }
