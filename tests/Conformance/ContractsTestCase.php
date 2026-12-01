@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Locates the pinned contracts checkout: $SILOKIT_CONTRACTS_DIR, else php-sdk/.contracts.
+ * Locates the pinned contracts checkout: $SILOKIT_CONTRACTS_DIR, else ./.contracts.
  * Fails (does not skip) when it is missing or not the version and commit in contracts.lock.json.
  */
 abstract class ContractsTestCase extends TestCase
@@ -20,11 +20,11 @@ abstract class ContractsTestCase extends TestCase
         if (self::$dir !== null) {
             return self::$dir;
         }
-        $root = \dirname(__DIR__, 3);
+        $root = \dirname(__DIR__, 2);
         $lock = json_decode((string) file_get_contents($root . '/contracts.lock.json'), true, flags: JSON_THROW_ON_ERROR);
         $dir = getenv('SILOKIT_CONTRACTS_DIR') ?: $root . '/.contracts';
         if (!is_file($dir . '/compatibility/manifest.yaml')) {
-            self::fail("Contracts not found at {$dir}. Set SILOKIT_CONTRACTS_DIR or check out {$lock['repository']} at {$lock['commit']} into php-sdk/.contracts.");
+            self::fail("Contracts not found at {$dir}. Set SILOKIT_CONTRACTS_DIR or check out {$lock['repository']} at {$lock['commit']} into .contracts.");
         }
         $manifest = Yaml::parseFile($dir . '/compatibility/manifest.yaml');
         self::assertSame($lock['version'], $manifest['contracts_version'], 'Contracts version differs from contracts.lock.json.');

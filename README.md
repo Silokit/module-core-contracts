@@ -2,10 +2,10 @@
 
 Framework-neutral PHP contracts for SiloKit: value objects, enums, lifecycles, exceptions and service
 interfaces. Every other PHP package depends on this one, and only this one, at build time
-(spec v12.1.1 §4.1, §5.3).
+(spec v12.1.1 §4.1, §5.3). Build step 2a. Its own repository under amendment v12.1.3 (D27).
 
 **Status:** 0.1.0-dev, conforming to [Silokit/contracts](https://github.com/Silokit/contracts) **0.2.0**
-(pinned in `../contracts.lock.json`). Not released.
+(pinned in `contracts.lock.json`). Not released.
 
 ## Contains
 
@@ -40,3 +40,19 @@ in `module-core`, `module-security` and `module-ecommerce`.
   excluded unless a caller passes `includeProposed: true`. Production code must not.
 - **Guards are the caller's job.** `StateMachine::require()` returns the transition and its guard
   names; the implementing module enforces every guard before persisting the new state.
+
+## Develop
+
+```bash
+composer install
+git clone https://github.com/Silokit/contracts .contracts
+git -C .contracts checkout "$(php -r 'echo json_decode(file_get_contents("contracts.lock.json"))->commit;')"
+composer test
+```
+
+Or point `SILOKIT_CONTRACTS_DIR` at an existing contracts checkout. Conformance tests **fail** (they
+don't skip) when the contracts are missing or not the pinned version and commit. CI uses the shared
+workflow `Silokit/.github/.github/workflows/php-package.yml`, which also warns when the pin is behind
+the latest contracts release.
+
+Requires PHP 8.2+ with `bcmath`, `json` and `mbstring`.

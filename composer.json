@@ -10,10 +10,26 @@
         "ext-json": "*",
         "ext-mbstring": "*"
     },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5",
+        "symfony/yaml": "^7.1"
+    },
     "autoload": {
         "psr-4": {
             "SiloKit\\Contracts\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "SiloKit\\Contracts\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "conformance": "phpunit --testsuite conformance"
+    },
+    "config": {
+        "sort-packages": true
     },
     "extra": {
         "silokit": {

@@ -1,6 +1,6 @@
 # Instructions for agents
 
-- This package mirrors `Silokit/contracts` at the version and commit in `../contracts.lock.json`.
+- This package mirrors `Silokit/contracts` at the version and commit in `contracts.lock.json`.
   Change it only to follow a contracts change: bump the lock, update the handwritten code, and run
   `composer conformance` with `SILOKIT_CONTRACTS_DIR` pointing at that checkout.
 - Code is handwritten (spec §4.1). Don't generate it from the contracts.
