@@ -21,6 +21,7 @@ enum IdType: string
     case Decision = 'decision';
     case Deployment = 'deployment';
     case Dispute = 'dispute';
+    case DomainConnection = 'domain-connection';
     case Domain = 'domain';
     case EscrowLeg = 'escrow-leg';
     case Escrow = 'escrow';
@@ -42,6 +43,7 @@ enum IdType: string
     case Policy = 'policy';
     case Product = 'product';
     case ProviderAccount = 'provider-account';
+    case ReadinessReport = 'readiness-report';
     case Reconciliation = 'reconciliation';
     case Recovery = 'recovery';
     case Refund = 'refund';
@@ -57,13 +59,13 @@ enum IdType: string
         return match ($this) {
             self::Account => 'acc_', self::Audit => 'aud_', self::Case_ => 'cas_', self::Change => 'chg_',
             self::Client => 'cli_', self::ControlEntry => 'ctl_', self::Correlation => 'cor_',
-            self::Decision => 'dec_', self::Deployment => 'dpl_', self::Dispute => 'dsp_', self::Domain => 'dom_',
+            self::Decision => 'dec_', self::Deployment => 'dpl_', self::Dispute => 'dsp_', self::Domain => 'dom_', self::DomainConnection => 'dcn_',
             self::EscrowLeg => 'leg_', self::Escrow => 'esc_', self::Event => 'evt_', self::Evidence => 'evd_',
             self::FeeEntitlement => 'fee_', self::FeeRule => 'fer_', self::Freeze => 'frz_', self::Gig => 'gig_',
             self::Journal => 'jnl_', self::ModuleInstallation => 'mdi_', self::Operation => 'opr_',
             self::Order => 'ord_', self::PaymentIntent => 'pin_', self::PaymentTransaction => 'ptx_',
             self::Payout => 'pot_', self::Persona => 'psn_', self::Person => 'per_', self::Policy => 'pol_',
-            self::Product => 'prd_', self::ProviderAccount => 'pac_', self::Reconciliation => 'rcn_',
+            self::Product => 'prd_', self::ProviderAccount => 'pac_', self::ReadinessReport => 'rdy_', self::Reconciliation => 'rcn_',
             self::Recovery => 'rcv_', self::Refund => 'rfd_', self::Request => 'req_', self::Review => 'rvw_',
             self::ServicePrincipal => 'spn_', self::Tombstone => 'tmb_', self::Wallet => 'wal_',
             self::WebhookEndpoint => 'whk_',

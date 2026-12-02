@@ -2,6 +2,12 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **D29 touchpoints (draft contracts, Gates 3 and 4).** `Readiness\` (`CheckDefinition`, `CheckResult`,
+  `CheckOutcome`, `ReadinessTarget`, `ReadinessReport`, interfaces `ReadinessCheck`, `ReadinessRunner`,
+  `ReadinessReports`), `Domain\DomainConnections`, `Deployment\Environment`, ID types
+  `ReadinessReport` (`rdy_`) and `DomainConnection` (`dcn_`). A report's verdict is derived from its
+  results (unknown blocks like failed) and loading verifies verdict and digest. Contracts pinned at
+  `254ebc0`.
 - `Recovery\RecoveryPause`: the `not_in_recovery_pause` guard money operations check.
 - `Recovery\FinancialRecovery` (moved from module-core) so the financial module can implement it.
 - `Database\SiloWork` and `WorkTransaction` (D28): atomic module work with transactional Audit and
