@@ -2,6 +2,7 @@
 
 ## Unreleased (0.1.0-dev)
 
+- `Recovery\RecoveryPause`: the `not_in_recovery_pause` guard money operations check.
 - `Recovery\FinancialRecovery` (moved from module-core) so the financial module can implement it.
 - `Database\SiloWork` and `WorkTransaction` (D28): atomic module work with transactional Audit and
   Outbox.

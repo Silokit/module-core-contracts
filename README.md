@@ -23,7 +23,7 @@ interfaces. Every other PHP package depends on this one, and only this one, at b
 | `Context` | `SiloContext` (immutable, verified), `Principal` (PERSONA or service principal), `SecurityContext`, `SiloResolver`, `AuthenticatedRequest` (optionally carries the credential id, never the credential, for replay detection) |
 | `Policy` | `PolicyDecisionPoint` (deny by default), `Authorization` (Policy + Audit, what modules call), `PolicyRequest`, `PolicyDecision`, `Effect` |
 | `Database` | `SiloWork` + `WorkTransaction`: a module's rows, Audit and Outbox in one Silo transaction (spec 6.3); the only way modules reach a database |
-| `Recovery` | `FinancialRecovery`: the financial module's checks Core's restore waits for before money resumes (spec 12.2.2) |
+| `Recovery` | `FinancialRecovery`: the financial module's checks Core's restore waits for before money resumes; `RecoveryPause`: the `not_in_recovery_pause` guard (spec 12.2.2) |
 | `Security` | `FreezeScope`, `FreezeCheck` (the `no_active_freeze` guard), `FreezeGuard::assertNotFrozen()`, `SecuritySignals` + `SignalDecision` (report events to Sniffer Dog), `SecurityEvent` (the typed event vocabulary: use it instead of free strings, so a rule can't silently miss) |
 | `Event` | `EventEnvelope`, `Outbox` (transactional), `Consumer`, `EventTransaction` (receipt + effect atomically) |
 | `Module` | `ModuleRegistry`, `Extension`, `ModuleNotInstalled` (D6), `ModuleSecurityScan` + `ModuleScanResult` (install-time scan) |
