@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SiloKit\Contracts\Module;
 
 use SiloKit\Contracts\Audit\AuditWriter;
+use SiloKit\Contracts\Change\ApprovedChanges;
 use SiloKit\Contracts\Database\SiloWork;
 use SiloKit\Contracts\Identifier\SiloId;
 use SiloKit\Contracts\Policy\Authorization;
@@ -43,6 +44,9 @@ interface Services
     public function signals(): SecuritySignals;
 
     public function recoveryPause(): RecoveryPause;
+
+    /** The `approved_change` guard for sensitive changes (Core's approval workflow). */
+    public function approvedChanges(): ApprovedChanges;
 
     /** development, staging or production (silokit.yaml). */
     public function environment(): string;

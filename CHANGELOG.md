@@ -2,6 +2,7 @@
 
 ## Unreleased (0.1.0-dev)
 
+- `Module\Services::approvedChanges()` and `connectionFor()`.
 - `Module\Provider`, `Module\Services` and `Security\SecurityExtension` (D36): how a module boots from
   what Core hands it, so an application gets modules through the facade after `composer install`.
 - `Change\ApprovedChanges` (the `approved_change` guard for sensitive changes) and
