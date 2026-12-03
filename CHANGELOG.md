@@ -2,6 +2,8 @@
 
 ## Unreleased (0.1.0-dev)
 
+- `Module\Provider`, `Module\Services` and `Security\SecurityExtension` (D36): how a module boots from
+  what Core hands it, so an application gets modules through the facade after `composer install`.
 - `Change\ApprovedChanges` (the `approved_change` guard for sensitive changes) and
   `Deployment\Deployments` (read-only deployment lookup): what `module-domain` needs from Core's
   change approvals and from `module-deploy`, without reading their tables.
