@@ -2,6 +2,10 @@
 
 ## Unreleased (0.1.0-dev)
 
+- `Escrow\ConditionalEscrows`: how modules outside the financial engine (first, `module-gigs`) pay for
+  work through escrow. Callers never supply evidence; the engine builds it and binds releases to
+  `escrow.gig_id`. Escrow, escrow-leg, dispute and provider-reversal lifecycles move to 0.3.0 (no
+  transition changes). Contracts pinned at `bd5799c`.
 - **D29 touchpoints (draft contracts, Gates 3 and 4).** `Readiness\` (`CheckDefinition`, `CheckResult`,
   `CheckOutcome`, `ReadinessTarget`, `ReadinessReport`, interfaces `ReadinessCheck`, `ReadinessRunner`,
   `ReadinessReports`), `Domain\DomainConnections`, `Deployment\Environment`, ID types

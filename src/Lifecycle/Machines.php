@@ -96,7 +96,7 @@ final class Machines
                     ['confirmed', 'cancelled', 'fully_refunded_or_reversed', 'contract-author'],
                 ]),
             'escrow' => self::escrow(),
-            'escrow-leg' => self::m('escrow-leg', '0.2.0', 'approved', ['succeeded', 'cancelled'],
+            'escrow-leg' => self::m('escrow-leg', '0.3.0', 'approved', ['succeeded', 'cancelled'],
                 ['approved', 'suspended', 'cancelled', 'submitted', 'succeeded', 'failed', 'unknown'], [
                     ['approved', 'suspended', 'dispute_opened', 'contract-author'],
                     ['suspended', 'approved', 'reauthorized', 'contract-author'],
@@ -110,7 +110,7 @@ final class Machines
                     ['unknown', 'failed', 'reconciled', 'contract-author'],
                     ['failed', 'cancelled', 'abandon', 'contract-author'],
                 ]),
-            'dispute' => self::m('dispute', '0.2.0', 'open', ['resolved', 'withdrawn'], ['open', 'under_resolution', 'resolved', 'withdrawn'], [
+            'dispute' => self::m('dispute', '0.3.0', 'open', ['resolved', 'withdrawn'], ['open', 'under_resolution', 'resolved', 'withdrawn'], [
                 ['open', 'under_resolution', 'start', 'contract-author'],
                 ['under_resolution', 'resolved', 'decide', 'contract-author'],
                 ['open', 'withdrawn', 'withdraw', 'amended:F9'],
@@ -132,7 +132,7 @@ final class Machines
                 ]),
             'refund' => self::moneyOut('refund', 'authorized', 'authorized'),
             'payout' => self::moneyOut('payout', 'reserved', 'reserved'),
-            'provider-reversal' => self::m('provider-reversal', '0.2.0', 'notified', ['confirmed', 'rejected'], ['notified', 'confirmed', 'rejected'], [
+            'provider-reversal' => self::m('provider-reversal', '0.3.0', 'notified', ['confirmed', 'rejected'], ['notified', 'confirmed', 'rejected'], [
                 ['notified', 'confirmed', 'provider_confirmed', 'proposed:F3', ['compensating_journal']],
                 ['notified', 'rejected', 'provider_rejected', 'proposed:F3', ['unblock']],
             ]),
@@ -197,7 +197,7 @@ final class Machines
             ['REFUND_PENDING', 'RELEASED', 'failed_leg_funds_cover_shortfall', 'proposed:F3', ['held_equals_zero', 'terminal_rule']],
         );
 
-        return self::m('escrow', '0.2.0', 'CREATED', ['RELEASED', 'REFUNDED', 'SETTLED_SPLIT', 'CANCELLED', 'EXPIRED', 'REVERSED'],
+        return self::m('escrow', '0.3.0', 'CREATED', ['RELEASED', 'REFUNDED', 'SETTLED_SPLIT', 'CANCELLED', 'EXPIRED', 'REVERSED'],
             ['CREATED', 'FUNDING_PENDING', 'CANCELLED', 'FUNDING_FAILED', 'EXPIRED', 'FUNDED', 'HELD', 'RELEASE_PENDING',
                 'REFUND_PENDING', 'DISPUTED', 'RESOLUTION_PENDING', 'RELEASED', 'REFUNDED', 'SETTLED_SPLIT', 'REVERSED'], $t);
     }
