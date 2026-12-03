@@ -2,6 +2,7 @@
 
 ## Unreleased (0.1.0-dev)
 
+- ID type `GigApplication` (`gap_`): gig applications (contracts rule `gig.consent`). Contracts pinned at `bfcb131`.
 - `Escrow\ConditionalEscrows`: how modules outside the financial engine (first, `module-gigs`) pay for
   work through escrow. Callers never supply evidence; the engine builds it and binds releases to
   `escrow.gig_id`. Escrow, escrow-leg, dispute and provider-reversal lifecycles move to 0.3.0 (no

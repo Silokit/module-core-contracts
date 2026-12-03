@@ -30,6 +30,7 @@ enum IdType: string
     case FeeEntitlement = 'fee-entitlement';
     case FeeRule = 'fee-rule';
     case Freeze = 'freeze';
+    case GigApplication = 'gig-application';
     case Gig = 'gig';
     case Journal = 'journal';
     case ModuleInstallation = 'module-installation';
@@ -61,7 +62,7 @@ enum IdType: string
             self::Client => 'cli_', self::ControlEntry => 'ctl_', self::Correlation => 'cor_',
             self::Decision => 'dec_', self::Deployment => 'dpl_', self::Dispute => 'dsp_', self::Domain => 'dom_', self::DomainConnection => 'dcn_',
             self::EscrowLeg => 'leg_', self::Escrow => 'esc_', self::Event => 'evt_', self::Evidence => 'evd_',
-            self::FeeEntitlement => 'fee_', self::FeeRule => 'fer_', self::Freeze => 'frz_', self::Gig => 'gig_',
+            self::FeeEntitlement => 'fee_', self::FeeRule => 'fer_', self::Freeze => 'frz_', self::Gig => 'gig_', self::GigApplication => 'gap_',
             self::Journal => 'jnl_', self::ModuleInstallation => 'mdi_', self::Operation => 'opr_',
             self::Order => 'ord_', self::PaymentIntent => 'pin_', self::PaymentTransaction => 'ptx_',
             self::Payout => 'pot_', self::Persona => 'psn_', self::Person => 'per_', self::Policy => 'pol_',
