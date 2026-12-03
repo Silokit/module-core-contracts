@@ -8,15 +8,17 @@ use PHPUnit\Framework\TestCase;
 use SiloKit\Contracts\Error\ContractViolation;
 use SiloKit\Contracts\Error\ErrorCode;
 use SiloKit\Contracts\Lifecycle\Machines;
+use SiloKit\Contracts\Lifecycle\Transition;
 
 final class LifecycleTest extends TestCase
 {
-    public function testProposedTransitionsAreOffUnlessRequested(): void
+    public function testApprovedAmendmentsAreLiveAndProposalsAreNot(): void
     {
         $escrow = Machines::get('escrow');
-        self::assertFalse($escrow->allows('HELD', 'REVERSED'), 'F3 is only proposed');
-        self::assertTrue($escrow->allows('HELD', 'REVERSED', includeProposed: true));
+        self::assertTrue($escrow->allows('HELD', 'REVERSED'), 'F3 was approved on 3 Dec 2026');
         self::assertTrue($escrow->allows('DISPUTED', 'HELD'), 'F9 is an approved amendment');
+        self::assertTrue((new Transition('A', 'B', 'x', 'proposed:F4'))->isProposed(), 'a proposal is never live by default');
+        self::assertFalse((new Transition('A', 'B', 'x', 'amended:F3'))->isProposed());
     }
 
     public function testRequireReturnsGuardsAndRejectsUnknownMoves(): void

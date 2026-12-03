@@ -2,6 +2,10 @@
 
 ## Unreleased (0.1.0-dev)
 
+- `Money\FeeRule` (F2, approved 3 Dec 2026): contracts `fee/rule` and rule `fee.cumulative`, checked
+  against the contract fee vectors; overflow-safe for 18-digit amounts.
+- F3 approved: escrow and provider-reversal F3 transitions are `amended:F3` and live. Escrow,
+  escrow-leg, dispute and provider-reversal lifecycles at `1.0.0-rc.1`. Contracts pinned at `b0855ab`.
 - ID type `GigApplication` (`gap_`): gig applications (contracts rule `gig.consent`). Contracts pinned at `bfcb131`.
 - `Escrow\ConditionalEscrows`: how modules outside the financial engine (first, `module-gigs`) pay for
   work through escrow. Callers never supply evidence; the engine builds it and binds releases to

@@ -21,6 +21,7 @@ use SiloKit\Contracts\Ledger\Direction;
 use SiloKit\Contracts\Ledger\JournalLine;
 use SiloKit\Contracts\Ledger\JournalRules;
 use SiloKit\Contracts\Money\Allocation;
+use SiloKit\Contracts\Money\FeeRule;
 use SiloKit\Contracts\Money\Money;
 
 final class VectorsConformanceTest extends ContractsTestCase
@@ -74,6 +75,26 @@ final class VectorsConformanceTest extends ContractsTestCase
             }
             self::assertSame($case['error'], $error, $case['name']);
         }
+    }
+
+    public function testFeeVectors(): void
+    {
+        foreach (self::json('conformance/vectors/fee-and-allocation.json')['fees'] as $case) {
+            $r = $case['rule'];
+            $rule = new FeeRule((int) ($r['basis_points'] ?? 0), (int) ($r['fixed'] ?? 0), isset($r['minimum']) ? (int) $r['minimum'] : null,
+                isset($r['maximum']) ? (int) $r['maximum'] : null);
+            [$released, $charged, $fees, $error] = [0, 0, [], null];
+            try {
+                foreach ($case['release_grosses'] as $gross) {
+                    $fees[] = $fee = $rule->legFee($released, $charged, $gross);
+                    [$released, $charged] = [$released + $gross, $charged + $fee];
+                }
+            } catch (ContractViolation $e) {
+                $error = $e->errorCode->value;
+            }
+            isset($case['error']) ? self::assertSame($case['error'], $error, $case['name']) : self::assertSame($case['fees'], $fees, $case['name']);
+        }
+        self::assertSame(1000, FeeRule::fromContract(self::json('fixtures/valid/fee__rule__ten-percent.json'))->legFee(0, 0, 10_000));
     }
 
     public function testAllocationVectors(): void

@@ -96,7 +96,7 @@ final class Machines
                     ['confirmed', 'cancelled', 'fully_refunded_or_reversed', 'contract-author'],
                 ]),
             'escrow' => self::escrow(),
-            'escrow-leg' => self::m('escrow-leg', '0.3.0', 'approved', ['succeeded', 'cancelled'],
+            'escrow-leg' => self::m('escrow-leg', '1.0.0-rc.1', 'approved', ['succeeded', 'cancelled'],
                 ['approved', 'suspended', 'cancelled', 'submitted', 'succeeded', 'failed', 'unknown'], [
                     ['approved', 'suspended', 'dispute_opened', 'contract-author'],
                     ['suspended', 'approved', 'reauthorized', 'contract-author'],
@@ -110,7 +110,7 @@ final class Machines
                     ['unknown', 'failed', 'reconciled', 'contract-author'],
                     ['failed', 'cancelled', 'abandon', 'contract-author'],
                 ]),
-            'dispute' => self::m('dispute', '0.3.0', 'open', ['resolved', 'withdrawn'], ['open', 'under_resolution', 'resolved', 'withdrawn'], [
+            'dispute' => self::m('dispute', '1.0.0-rc.1', 'open', ['resolved', 'withdrawn'], ['open', 'under_resolution', 'resolved', 'withdrawn'], [
                 ['open', 'under_resolution', 'start', 'contract-author'],
                 ['under_resolution', 'resolved', 'decide', 'contract-author'],
                 ['open', 'withdrawn', 'withdraw', 'amended:F9'],
@@ -132,9 +132,9 @@ final class Machines
                 ]),
             'refund' => self::moneyOut('refund', 'authorized', 'authorized'),
             'payout' => self::moneyOut('payout', 'reserved', 'reserved'),
-            'provider-reversal' => self::m('provider-reversal', '0.3.0', 'notified', ['confirmed', 'rejected'], ['notified', 'confirmed', 'rejected'], [
-                ['notified', 'confirmed', 'provider_confirmed', 'proposed:F3', ['compensating_journal']],
-                ['notified', 'rejected', 'provider_rejected', 'proposed:F3', ['unblock']],
+            'provider-reversal' => self::m('provider-reversal', '1.0.0-rc.1', 'notified', ['confirmed', 'rejected'], ['notified', 'confirmed', 'rejected'], [
+                ['notified', 'confirmed', 'provider_confirmed', 'amended:F3', ['compensating_journal']],
+                ['notified', 'rejected', 'provider_rejected', 'amended:F3', ['unblock']],
             ]),
             'webhook-event' => self::m('webhook-event', '0.1.0', 'received', ['applied', 'duplicate_ignored', 'recorded_no_effect'],
                 ['received', 'verified', 'quarantined', 'applied', 'duplicate_ignored', 'recorded_no_effect'], [
@@ -183,21 +183,21 @@ final class Machines
             ['RESOLUTION_PENDING', 'HELD', 'dispute_withdrawn', 'amended:F9', ['withdrawal_authorized', 'suspended_legs_need_new_authorization']],
         );
         foreach (['FUNDED', 'HELD', 'DISPUTED', 'RESOLUTION_PENDING'] as $from) {
-            $t[] = [$from, 'REVERSED', 'reversal_confirmed', 'proposed:F3', self::F3_ZERO];
+            $t[] = [$from, 'REVERSED', 'reversal_confirmed', 'amended:F3', self::F3_ZERO];
         }
         foreach (['RELEASED', 'REFUNDED', 'SETTLED_SPLIT'] as $to) {
             foreach (['HELD', 'DISPUTED', 'RESOLUTION_PENDING'] as $from) {
-                $t[] = [$from, $to, 'reversal_confirmed', 'proposed:F3', self::F3_TERMINAL];
+                $t[] = [$from, $to, 'reversal_confirmed', 'amended:F3', self::F3_TERMINAL];
             }
         }
         array_push($t,
-            ['RELEASE_PENDING', 'REVERSED', 'failed_leg_funds_cover_shortfall', 'proposed:F3', ['held_equals_zero', 'nothing_released_or_refunded']],
-            ['REFUND_PENDING', 'REVERSED', 'failed_leg_funds_cover_shortfall', 'proposed:F3', ['held_equals_zero', 'nothing_released_or_refunded']],
-            ['RELEASE_PENDING', 'REFUNDED', 'failed_leg_funds_cover_shortfall', 'proposed:F3', ['held_equals_zero', 'terminal_rule']],
-            ['REFUND_PENDING', 'RELEASED', 'failed_leg_funds_cover_shortfall', 'proposed:F3', ['held_equals_zero', 'terminal_rule']],
+            ['RELEASE_PENDING', 'REVERSED', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'nothing_released_or_refunded']],
+            ['REFUND_PENDING', 'REVERSED', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'nothing_released_or_refunded']],
+            ['RELEASE_PENDING', 'REFUNDED', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'terminal_rule']],
+            ['REFUND_PENDING', 'RELEASED', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'terminal_rule']],
         );
 
-        return self::m('escrow', '0.3.0', 'CREATED', ['RELEASED', 'REFUNDED', 'SETTLED_SPLIT', 'CANCELLED', 'EXPIRED', 'REVERSED'],
+        return self::m('escrow', '1.0.0-rc.1', 'CREATED', ['RELEASED', 'REFUNDED', 'SETTLED_SPLIT', 'CANCELLED', 'EXPIRED', 'REVERSED'],
             ['CREATED', 'FUNDING_PENDING', 'CANCELLED', 'FUNDING_FAILED', 'EXPIRED', 'FUNDED', 'HELD', 'RELEASE_PENDING',
                 'REFUND_PENDING', 'DISPUTED', 'RESOLUTION_PENDING', 'RELEASED', 'REFUNDED', 'SETTLED_SPLIT', 'REVERSED'], $t);
     }
