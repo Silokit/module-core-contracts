@@ -50,6 +50,9 @@ interface Services
     /** puppy or guard_dog (silokit.yaml). */
     public function securityMode(): string;
 
+    /** The connection name serving a Silo (its Hub placement), for contexts a module creates itself. Throws for an unknown Silo. */
+    public function connectionFor(SiloId $siloId): string;
+
     /** The platform-owned Silo. */
     public function platformSiloId(): SiloId;
 
