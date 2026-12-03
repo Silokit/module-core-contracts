@@ -195,6 +195,10 @@ final class Machines
             ['REFUND_PENDING', 'REVERSED', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'nothing_released_or_refunded']],
             ['RELEASE_PENDING', 'REFUNDED', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'terminal_rule']],
             ['REFUND_PENDING', 'RELEASED', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'terminal_rule']],
+            ['RELEASE_PENDING', 'RELEASED', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'terminal_rule']],
+            ['RELEASE_PENDING', 'SETTLED_SPLIT', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'terminal_rule']],
+            ['REFUND_PENDING', 'REFUNDED', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'terminal_rule']],
+            ['REFUND_PENDING', 'SETTLED_SPLIT', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'terminal_rule']],
         );
 
         return self::m('escrow', '1.0.0-rc.1', 'CREATED', ['RELEASED', 'REFUNDED', 'SETTLED_SPLIT', 'CANCELLED', 'EXPIRED', 'REVERSED'],

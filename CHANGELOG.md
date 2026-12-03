@@ -2,6 +2,7 @@
 
 ## Unreleased (0.1.0-dev)
 
+- Escrow lifecycle: the four F3 failed-leg terminal transitions completed in contracts `0400f7e`.
 - `Money\FeeRule` (F2, approved 3 Dec 2026): contracts `fee/rule` and rule `fee.cumulative`, checked
   against the contract fee vectors; overflow-safe for 18-digit amounts.
 - F3 approved: escrow and provider-reversal F3 transitions are `amended:F3` and live. Escrow,
