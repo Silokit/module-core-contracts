@@ -2,6 +2,9 @@
 
 ## Unreleased (0.1.0-dev)
 
+- `Change\ApprovedChanges` (the `approved_change` guard for sensitive changes) and
+  `Deployment\Deployments` (read-only deployment lookup): what `module-domain` needs from Core's
+  change approvals and from `module-deploy`, without reading their tables.
 - Escrow lifecycle: the four F3 failed-leg terminal transitions completed in contracts `0400f7e`.
 - `Money\FeeRule` (F2, approved 3 Dec 2026): contracts `fee/rule` and rule `fee.cumulative`, checked
   against the contract fee vectors; overflow-safe for 18-digit amounts.
