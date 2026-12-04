@@ -2,7 +2,7 @@
 
 ## Unreleased (0.1.0-dev)
 
-- **Storage interfaces** (adoption track T3.1, D44). Contracts pinned at `6bb8f88`.
+- **Storage interfaces** (adoption track T3.1, D44). Contracts pinned at `8f435bf`.
   `Storage\FileStorage` (the service module-storage implements), `Storage\ObjectStore` (the adapter
   port for local, S3-compatible and Google Cloud Storage), `StorageKey`, `SubjectRef`, and
   `StorageRules` (rules storage.path, storage.write with type sniffing, storage.delete,
