@@ -2,6 +2,11 @@
 
 ## Unreleased (0.1.0-dev)
 
+- Admin pages: `Module\AdminPage` (id, title, route, section, the Policy action and resource needed to
+  see it, order, Tabler icon), `Module\ProvidesAdminPages` (a module's extension declares its pages)
+  and `Module\AdminMenu` (Core's and the installed modules' pages, checked: a module declares only its
+  own, `core.` is Core's, ids and routes unique; in display order). The Admin in `module-frontend`
+  renders what is installed (v12 §17, D30).
 - `Module\Services::approvedChanges()` and `connectionFor()`.
 - `Module\Provider`, `Module\Services` and `Security\SecurityExtension` (D36): how a module boots from
   what Core hands it, so an application gets modules through the facade after `composer install`.
