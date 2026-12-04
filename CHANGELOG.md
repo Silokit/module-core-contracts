@@ -2,6 +2,12 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Storage interfaces** (adoption track T3.1, D44). Contracts pinned at `6bb8f88`.
+  `Storage\FileStorage` (the service module-storage implements), `Storage\ObjectStore` (the adapter
+  port for local, S3-compatible and Google Cloud Storage), `StorageKey`, `SubjectRef`, and
+  `StorageRules` (rules storage.path, storage.write with type sniffing, storage.delete,
+  storage.retention), conformance-tested against `conformance/vectors/storage.json`. Lifecycle
+  `storage-object`. `ErrorCode::StorageUnavailable` (503, retryable), `IdType::StorageObject` (`obj_`).
 - **Adoption track T1 and T2 interfaces** (D38, contracts approved in D42, D41). Contracts pinned at
   `bb640bc`.
   - `Identity\AuthRef` and `Identity\PersonDirectory`: PERSON lookup by exact auth_ref, creation,

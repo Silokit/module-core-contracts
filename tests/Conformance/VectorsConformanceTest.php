@@ -27,6 +27,9 @@ use SiloKit\Contracts\Money\ProductPrice;
 use SiloKit\Contracts\Money\ProviderFee;
 use SiloKit\Contracts\Escrow\ServiceRef;
 use SiloKit\Contracts\Identity\AuthRef;
+use SiloKit\Contracts\Storage\StorageKey;
+use SiloKit\Contracts\Storage\StorageRules;
+use SiloKit\Contracts\Storage\SubjectRef;
 
 final class VectorsConformanceTest extends ContractsTestCase
 {
@@ -174,5 +177,50 @@ final class VectorsConformanceTest extends ContractsTestCase
             Id::of(IdType::Request, $fixture['request_id']), $fixture['data'],
         );
         self::assertSame($fixture, $envelope->toContract());
+    }
+
+    public function testStorageVectors(): void
+    {
+        $v = self::json('conformance/vectors/storage.json');
+        $outcome = static function (callable $run): array {
+            try {
+                return [$run(), null];
+            } catch (SiloKitException $e) { // ContractViolation is one
+                return [null, $e->errorCode->value];
+            }
+        };
+        $check = static function (array $case, string $field, callable $run) use ($outcome): void {
+            [$result, $error] = $outcome($run);
+            isset($case['error']) ? self::assertSame($case['error'], $error, $case['name']) : self::assertSame($case[$field], $result, $case['name']);
+        };
+        $ts = static fn (?string $t): ?Timestamp => $t === null ? null : Timestamp::parse($t);
+
+        foreach ($v['keys'] as $case) {
+            [$key, $error] = $outcome(static fn (): string => StorageKey::of($case['key'])->value);
+            self::assertSame($case['valid'], $error === null, $case['name']);
+        }
+        foreach ($v['paths'] as $case) {
+            $check($case, 'path', static fn (): string => StorageRules::path(SiloId::of($case['silo_id']), Id::of(IdType::StorageObject, $case['object_id'])));
+        }
+        foreach ($v['writes'] as $case) {
+            $check($case, 'stored', static fn (): string => StorageRules::checkWrite($case['declared'], $case['accepted'], (string) hex2bin($case['first_bytes']), $case['size_bytes'], $case['limit_bytes']));
+        }
+        foreach ($v['deletes'] as $case) {
+            $check($case, 'result', static fn (): string => StorageRules::delete($case['status'], $ts($case['retain_until']), Timestamp::parse($case['now'])));
+        }
+        foreach ($v['retention'] as $case) {
+            $check($case, 'result', static fn (): string => StorageRules::extendRetention($ts($case['current']), Timestamp::parse($case['requested']), Timestamp::parse($case['now']))->toString());
+        }
+        self::assertSame(StorageRules::DEFAULT_SIZE_LIMIT, $v['writes'][0]['limit_bytes'], 'D44 S3 default');
+    }
+
+    public function testStorageObjectFixturesParse(): void
+    {
+        $object = self::json('fixtures/valid/storage__object__stored.json');
+        self::assertSame($object['key'], StorageKey::of($object['key'])->value);
+        self::assertSame($object['subject_ref'], SubjectRef::fromContract($object['subject_ref'])->toContract());
+        self::assertSame($object['object_id'], Id::of(IdType::StorageObject, $object['object_id'])->value);
+        $this->expectException(ContractViolation::class);
+        StorageKey::of(self::json('fixtures/invalid/storage__key__dot-dot.json'));
     }
 }

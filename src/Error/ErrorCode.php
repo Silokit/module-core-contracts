@@ -37,6 +37,7 @@ enum ErrorCode: string
     case ModuleIncompatible = 'MODULE_INCOMPATIBLE';
     case ModuleUntrusted = 'MODULE_UNTRUSTED';
     case WebhookRejected = 'WEBHOOK_REJECTED';
+    case StorageUnavailable = 'STORAGE_UNAVAILABLE';
     case RateLimited = 'RATE_LIMITED';
     case InternalError = 'INTERNAL_ERROR';
 
@@ -56,7 +57,7 @@ enum ErrorCode: string
             self::RateLimited => 429,
             self::SiloContextUnverified, self::InternalError => 500,
             self::RecoveryMode, self::FinancialEnforcementUnavailable, self::AuditUnavailable,
-            self::MembershipUnverifiable => 503,
+            self::MembershipUnverifiable, self::StorageUnavailable => 503,
         };
     }
 
@@ -65,7 +66,7 @@ enum ErrorCode: string
         return match ($this) {
             self::IdempotencyInProgress, self::ConcurrencyConflict, self::RecoveryMode,
             self::FinancialEnforcementUnavailable, self::AuditUnavailable,
-            self::MembershipUnverifiable, self::RateLimited => true,
+            self::MembershipUnverifiable, self::StorageUnavailable, self::RateLimited => true,
             default => false,
         };
     }

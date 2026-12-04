@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SiloKit\Contracts\Lifecycle;
 
 /**
- * Handwritten Foundation v1 lifecycles, mirroring contracts 0.2.0 `state-machines/` (and `policy-document`, D38 T1.2).
+ * Handwritten Foundation v1 lifecycles, mirroring contracts 0.2.0 `state-machines/` (and `policy-document`, D38 T1.2; `storage-object`, D44).
  * Conformance tests compare every state, guard and transition with the pinned contracts.
  * Domain, deployment, gig and sensitive-change lifecycles arrive with their gates.
  */
@@ -25,7 +25,7 @@ final class Machines
     {
         $all = [];
         foreach (['silo', 'idempotency-record', 'module-installation', 'outbox-message', 'freeze', 'order', 'escrow',
-            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document'] as $name) {
+            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object'] as $name) {
             $all[$name] = self::get($name);
         }
 
@@ -142,6 +142,10 @@ final class Machines
                     ['proposed', 'rejected', 'reject', 'contract-author'],
                     ['active', 'superseded', 'supersede', 'contract-author', ['replacement_activated_in_same_transaction']],
                 ]),
+            'storage-object' => self::m('storage-object', '0.1.0', 'stored', ['deleted'], ['stored', 'deleting', 'deleted'], [
+                ['stored', 'deleting', 'delete', 'contract-author', ['not_retained']],
+                ['deleting', 'deleted', 'content_removed', 'contract-author', ['provider_confirmed_removal']],
+            ]),
             'webhook-event' => self::m('webhook-event', '0.2.0', 'received', ['applied', 'duplicate_ignored', 'recorded_no_effect'],
                 ['received', 'verified', 'quarantined', 'applied', 'duplicate_ignored', 'recorded_no_effect'], [
                     ['received', 'verified', 'all_checks_passed', 'contract-author'],
