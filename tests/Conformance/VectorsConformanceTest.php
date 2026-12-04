@@ -23,6 +23,10 @@ use SiloKit\Contracts\Ledger\JournalRules;
 use SiloKit\Contracts\Money\Allocation;
 use SiloKit\Contracts\Money\FeeRule;
 use SiloKit\Contracts\Money\Money;
+use SiloKit\Contracts\Money\ProductPrice;
+use SiloKit\Contracts\Money\ProviderFee;
+use SiloKit\Contracts\Escrow\ServiceRef;
+use SiloKit\Contracts\Identity\AuthRef;
 
 final class VectorsConformanceTest extends ContractsTestCase
 {
@@ -95,6 +99,42 @@ final class VectorsConformanceTest extends ContractsTestCase
             isset($case['error']) ? self::assertSame($case['error'], $error, $case['name']) : self::assertSame($case['fees'], $fees, $case['name']);
         }
         self::assertSame(1000, FeeRule::fromContract(self::json('fixtures/valid/fee__rule__ten-percent.json'))->legFee(0, 0, 10_000));
+    }
+
+    public function testProviderFeeVectors(): void
+    {
+        $cases = self::json('conformance/vectors/fee-and-allocation.json')['provider_fees'];
+        self::assertNotEmpty($cases);
+        foreach ($cases as $case) {
+            [$shares, $error] = [null, null];
+            try {
+                $shares = ProviderFee::legShares($case['provider_fee'], $case['funded'], $case['release_grosses'], $case['platform_fees']);
+            } catch (ContractViolation $e) {
+                $error = $e->errorCode->value;
+            }
+            isset($case['error']) ? self::assertSame($case['error'], $error, $case['name']) : self::assertSame($case['shares'], $shares, $case['name']);
+        }
+    }
+
+    public function testProductPricingFollowsTheProductFixtures(): void
+    {
+        $chosen = ProductPrice::fromContract(self::json('fixtures/valid/order__product__payer-chosen.json'));
+        self::assertTrue($chosen->payerChosen);
+        $min = $chosen->price;
+        self::assertTrue($min->equals($chosen->expected($min)));
+        $this->expectException(ContractViolation::class);
+        ProductPrice::fromContract(self::json('fixtures/invalid/order__product__fixed-with-step.json'));
+    }
+
+    public function testServiceRefsAndAuthRefsParseTheRequestFixtures(): void
+    {
+        $create = self::json('fixtures/valid/escrow__service-create-request__fixed-price.json');
+        self::assertSame($create['service_ref'], ServiceRef::fromContract($create['service_ref'])->toContract());
+        $link = self::json('fixtures/valid/identity__link-auth-ref-request__basic.json');
+        self::assertSame($link['auth_ref'], AuthRef::fromContract($link['auth_ref'])->toContract());
+        foreach (self::json('fixtures/valid/identity__person__active.json')['auth_refs'] as $ref) {
+            self::assertSame($ref, AuthRef::fromContract($ref)->toContract());
+        }
     }
 
     public function testAllocationVectors(): void

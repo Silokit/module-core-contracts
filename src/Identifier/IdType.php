@@ -44,6 +44,7 @@ enum IdType: string
     case Policy = 'policy';
     case Product = 'product';
     case ProviderAccount = 'provider-account';
+    case ProviderFeePolicy = 'provider-fee-policy';
     case ReadinessReport = 'readiness-report';
     case Reconciliation = 'reconciliation';
     case Recovery = 'recovery';
@@ -66,7 +67,7 @@ enum IdType: string
             self::Journal => 'jnl_', self::ModuleInstallation => 'mdi_', self::Operation => 'opr_',
             self::Order => 'ord_', self::PaymentIntent => 'pin_', self::PaymentTransaction => 'ptx_',
             self::Payout => 'pot_', self::Persona => 'psn_', self::Person => 'per_', self::Policy => 'pol_',
-            self::Product => 'prd_', self::ProviderAccount => 'pac_', self::ReadinessReport => 'rdy_', self::Reconciliation => 'rcn_',
+            self::Product => 'prd_', self::ProviderAccount => 'pac_', self::ProviderFeePolicy => 'pfp_', self::ReadinessReport => 'rdy_', self::Reconciliation => 'rcn_',
             self::Recovery => 'rcv_', self::Refund => 'rfd_', self::Request => 'req_', self::Review => 'rvw_',
             self::ServicePrincipal => 'spn_', self::Tombstone => 'tmb_', self::Wallet => 'wal_',
             self::WebhookEndpoint => 'whk_',

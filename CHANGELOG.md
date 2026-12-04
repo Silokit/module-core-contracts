@@ -2,6 +2,24 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Adoption track T1 and T2 interfaces** (D38, contracts approved in D42, D41). Contracts pinned at
+  `bb640bc`.
+  - `Identity\AuthRef` and `Identity\PersonDirectory`: PERSON lookup by exact auth_ref, creation,
+    linking a second sign-in, PERSONAs, erasure (rules identity.auth-ref-unique, identity.lookup,
+    identity.erasure).
+  - `Policy\PolicyInstallations` and the `policy-document` lifecycle (rule policy.install).
+  - `Escrow\ServiceEscrows` and `Escrow\ServiceRef` (rules service.*).
+  - `Money\ProductPrice` (rules service.amount, product.payer-chosen), `Money\ProviderFee` (rule
+    provider-fee.allocation, checked against the contract's `provider_fees` vectors, exact for
+    18-digit amounts), `Money\ProviderFeeBearer`, `Money\ProviderFeePolicies`; ID type
+    `ProviderFeePolicy` (`pfp_`).
+  - `Event\BrokerPublisher` (rule event.broker-delivery); `IdempotencyStore::complete()` documents rule
+    idempotency.atomic-completion.
+  - Lifecycle versions follow the contracts: order 1.0.0-rc.3; escrow, escrow-leg, dispute and
+    provider-reversal 1.0.0-rc.2; payment-intent, refund, payout and webhook-event 0.2.0. No
+    transition changed.
+  - Interfaces only: nothing implements them yet (Core and `module-ecommerce` next).
+- Tests: the pinned-commit check also works on Windows.
 - Admin pages: `Module\AdminPage` (id, title, route, section, the Policy action and resource needed to
   see it, order, Tabler icon), `Module\ProvidesAdminPages` (a module's extension declares its pages)
   and `Module\AdminMenu` (Core's and the installed modules' pages, checked: a module declares only its

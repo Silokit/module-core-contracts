@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SiloKit\Contracts\Lifecycle;
 
 /**
- * Handwritten Foundation v1 lifecycles, mirroring contracts 0.2.0 `state-machines/`.
+ * Handwritten Foundation v1 lifecycles, mirroring contracts 0.2.0 `state-machines/` (and `policy-document`, D38 T1.2).
  * Conformance tests compare every state, guard and transition with the pinned contracts.
  * Domain, deployment, gig and sensitive-change lifecycles arrive with their gates.
  */
@@ -25,7 +25,7 @@ final class Machines
     {
         $all = [];
         foreach (['silo', 'idempotency-record', 'module-installation', 'outbox-message', 'freeze', 'order', 'escrow',
-            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event'] as $name) {
+            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document'] as $name) {
             $all[$name] = self::get($name);
         }
 
@@ -79,7 +79,7 @@ final class Machines
                 ['active', 'lifted', 'lift', 'approved', ['reverser_has_authority', 'reverser_not_subject']],
                 ['review_overdue', 'lifted', 'lift', 'approved', ['reverser_has_authority', 'reverser_not_subject']],
             ]),
-            'order' => self::m('order', '1.0.0-rc.2', 'created', ['completed', 'cancelled'],
+            'order' => self::m('order', '1.0.0-rc.3', 'created', ['completed', 'cancelled'],
                 ['created', 'awaiting_payment', 'cancelled', 'paid', 'shipped', 'delivered', 'confirmed', 'completed'], [
                     ['created', 'awaiting_payment', 'checkout', 'contract-author'],
                     ['created', 'cancelled', 'cancel', 'contract-author', self::NO_FUNDS],
@@ -96,7 +96,7 @@ final class Machines
                     ['confirmed', 'cancelled', 'fully_refunded_or_reversed', 'contract-author'],
                 ]),
             'escrow' => self::escrow(),
-            'escrow-leg' => self::m('escrow-leg', '1.0.0-rc.1', 'approved', ['succeeded', 'cancelled'],
+            'escrow-leg' => self::m('escrow-leg', '1.0.0-rc.2', 'approved', ['succeeded', 'cancelled'],
                 ['approved', 'suspended', 'cancelled', 'submitted', 'succeeded', 'failed', 'unknown'], [
                     ['approved', 'suspended', 'dispute_opened', 'contract-author'],
                     ['suspended', 'approved', 'reauthorized', 'contract-author'],
@@ -110,13 +110,13 @@ final class Machines
                     ['unknown', 'failed', 'reconciled', 'contract-author'],
                     ['failed', 'cancelled', 'abandon', 'contract-author'],
                 ]),
-            'dispute' => self::m('dispute', '1.0.0-rc.1', 'open', ['resolved', 'withdrawn'], ['open', 'under_resolution', 'resolved', 'withdrawn'], [
+            'dispute' => self::m('dispute', '1.0.0-rc.2', 'open', ['resolved', 'withdrawn'], ['open', 'under_resolution', 'resolved', 'withdrawn'], [
                 ['open', 'under_resolution', 'start', 'contract-author'],
                 ['under_resolution', 'resolved', 'decide', 'contract-author'],
                 ['open', 'withdrawn', 'withdraw', 'amended:F9'],
                 ['under_resolution', 'withdrawn', 'withdraw', 'amended:F9'],
             ]),
-            'payment-intent' => self::m('payment-intent', '0.1.0', 'created', ['verified', 'failed', 'cancelled', 'expired'],
+            'payment-intent' => self::m('payment-intent', '0.2.0', 'created', ['verified', 'failed', 'cancelled', 'expired'],
                 ['created', 'pending', 'cancelled', 'expired', 'verified', 'failed', 'unknown'], [
                     ['created', 'pending', 'submitted', 'contract-author'],
                     ['created', 'cancelled', 'cancel', 'contract-author', self::NO_FUNDS],
@@ -132,11 +132,17 @@ final class Machines
                 ]),
             'refund' => self::moneyOut('refund', 'authorized', 'authorized'),
             'payout' => self::moneyOut('payout', 'reserved', 'reserved'),
-            'provider-reversal' => self::m('provider-reversal', '1.0.0-rc.1', 'notified', ['confirmed', 'rejected'], ['notified', 'confirmed', 'rejected'], [
+            'provider-reversal' => self::m('provider-reversal', '1.0.0-rc.2', 'notified', ['confirmed', 'rejected'], ['notified', 'confirmed', 'rejected'], [
                 ['notified', 'confirmed', 'provider_confirmed', 'amended:F3', ['compensating_journal']],
                 ['notified', 'rejected', 'provider_rejected', 'amended:F3', ['unblock']],
             ]),
-            'webhook-event' => self::m('webhook-event', '0.1.0', 'received', ['applied', 'duplicate_ignored', 'recorded_no_effect'],
+            'policy-document' => self::m('policy-document', '1.0.0-rc.2', 'proposed', ['superseded', 'rejected'],
+                ['proposed', 'active', 'superseded', 'rejected'], [
+                    ['proposed', 'active', 'activate', 'contract-author', ['change_authorized_for_digest', 'version_above_active', 'replaces_active_in_same_transaction']],
+                    ['proposed', 'rejected', 'reject', 'contract-author'],
+                    ['active', 'superseded', 'supersede', 'contract-author', ['replacement_activated_in_same_transaction']],
+                ]),
+            'webhook-event' => self::m('webhook-event', '0.2.0', 'received', ['applied', 'duplicate_ignored', 'recorded_no_effect'],
                 ['received', 'verified', 'quarantined', 'applied', 'duplicate_ignored', 'recorded_no_effect'], [
                     ['received', 'verified', 'all_checks_passed', 'contract-author'],
                     ['received', 'quarantined', 'check_failed', 'contract-author'],
@@ -201,7 +207,7 @@ final class Machines
             ['REFUND_PENDING', 'SETTLED_SPLIT', 'failed_leg_funds_cover_shortfall', 'amended:F3', ['held_equals_zero', 'terminal_rule']],
         );
 
-        return self::m('escrow', '1.0.0-rc.1', 'CREATED', ['RELEASED', 'REFUNDED', 'SETTLED_SPLIT', 'CANCELLED', 'EXPIRED', 'REVERSED'],
+        return self::m('escrow', '1.0.0-rc.2', 'CREATED', ['RELEASED', 'REFUNDED', 'SETTLED_SPLIT', 'CANCELLED', 'EXPIRED', 'REVERSED'],
             ['CREATED', 'FUNDING_PENDING', 'CANCELLED', 'FUNDING_FAILED', 'EXPIRED', 'FUNDED', 'HELD', 'RELEASE_PENDING',
                 'REFUND_PENDING', 'DISPUTED', 'RESOLUTION_PENDING', 'RELEASED', 'REFUNDED', 'SETTLED_SPLIT', 'REVERSED'], $t);
     }
@@ -209,7 +215,7 @@ final class Machines
     /** Refund and payout share one shape: request -> reserve/authorize -> submit -> outcome. */
     private static function moneyOut(string $name, string $held, string $trigger): StateMachine
     {
-        return self::m($name, '0.1.0', 'requested', ['succeeded', 'failed', 'cancelled'],
+        return self::m($name, '0.2.0', 'requested', ['succeeded', 'failed', 'cancelled'],
             ['requested', $held, 'cancelled', 'submitted', 'succeeded', 'failed', 'unknown'], [
                 ['requested', $held, $trigger, 'contract-author', self::MONEY_OUT],
                 ['requested', 'cancelled', 'cancel', 'contract-author'],

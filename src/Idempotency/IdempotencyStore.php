@@ -20,6 +20,10 @@ interface IdempotencyStore
      */
     public function claim(Scope $scope, string $principalId, string $operation, string $key, string $requestHash): array;
 
+    /**
+     * Rule idempotency.atomic-completion: call it inside the same database transaction as the operation's
+     * business effect, so neither is ever visible without the other.
+     */
     public function complete(Scope $scope, string $principalId, string $operation, string $key, mixed $result): void;
 
     /** Only when the operation provably had no effect. */
