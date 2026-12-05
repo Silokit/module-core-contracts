@@ -2,6 +2,12 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Communications interfaces** (adoption track T3.2, D46). Contracts pinned at `7b6e0a1`.
+  `Communications\Messages` (the service module-communications implements), `MessageTransport` (the
+  provider port per channel), `OutboundMessage`, `TransportFailure`, `Recipient` (normalising, masking and
+  the keyed fingerprint; never serialized, dumps masked) and `CommunicationRules` (retry, cap, the per-Silo
+  sealing key and associated data), conformance-tested against `conformance/vectors/communications.json`.
+  Lifecycle `message`. `IdType::Message` (`msg_`).
 - **Storage interfaces** (adoption track T3.1, D44). Contracts pinned at `8f435bf`.
   `Storage\FileStorage` (the service module-storage implements), `Storage\ObjectStore` (the adapter
   port for local, S3-compatible and Google Cloud Storage), `StorageKey`, `SubjectRef`, and

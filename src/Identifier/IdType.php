@@ -33,6 +33,7 @@ enum IdType: string
     case GigApplication = 'gig-application';
     case Gig = 'gig';
     case Journal = 'journal';
+    case Message = 'message';
     case ModuleInstallation = 'module-installation';
     case Operation = 'operation';
     case Order = 'order';
@@ -65,7 +66,7 @@ enum IdType: string
             self::Decision => 'dec_', self::Deployment => 'dpl_', self::Dispute => 'dsp_', self::Domain => 'dom_', self::DomainConnection => 'dcn_',
             self::EscrowLeg => 'leg_', self::Escrow => 'esc_', self::Event => 'evt_', self::Evidence => 'evd_',
             self::FeeEntitlement => 'fee_', self::FeeRule => 'fer_', self::Freeze => 'frz_', self::Gig => 'gig_', self::GigApplication => 'gap_',
-            self::Journal => 'jnl_', self::ModuleInstallation => 'mdi_', self::Operation => 'opr_',
+            self::Journal => 'jnl_', self::Message => 'msg_', self::ModuleInstallation => 'mdi_', self::Operation => 'opr_',
             self::Order => 'ord_', self::PaymentIntent => 'pin_', self::PaymentTransaction => 'ptx_',
             self::Payout => 'pot_', self::Persona => 'psn_', self::Person => 'per_', self::Policy => 'pol_',
             self::Product => 'prd_', self::ProviderAccount => 'pac_', self::ProviderFeePolicy => 'pfp_', self::ReadinessReport => 'rdy_', self::Reconciliation => 'rcn_',

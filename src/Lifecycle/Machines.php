@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SiloKit\Contracts\Lifecycle;
 
 /**
- * Handwritten Foundation v1 lifecycles, mirroring contracts 0.2.0 `state-machines/` (and `policy-document`, D38 T1.2; `storage-object`, D44).
+ * Handwritten Foundation v1 lifecycles, mirroring contracts 0.2.0 `state-machines/` (and `policy-document`, D38 T1.2; `storage-object`, D44; `message`, D46).
  * Conformance tests compare every state, guard and transition with the pinned contracts.
  * Domain, deployment, gig and sensitive-change lifecycles arrive with their gates.
  */
@@ -25,7 +25,7 @@ final class Machines
     {
         $all = [];
         foreach (['silo', 'idempotency-record', 'module-installation', 'outbox-message', 'freeze', 'order', 'escrow',
-            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object'] as $name) {
+            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object', 'message'] as $name) {
             $all[$name] = self::get($name);
         }
 
@@ -146,6 +146,20 @@ final class Machines
                 ['stored', 'deleting', 'delete', 'contract-author', ['not_retained']],
                 ['deleting', 'deleted', 'content_removed', 'contract-author', ['provider_confirmed_removal']],
             ]),
+            'message' => self::m('message', '0.1.0', 'queued', ['sent', 'given_up', 'expired', 'suppressed', 'dropped'],
+                ['queued', 'sending', 'retrying', 'sent', 'given_up', 'expired', 'suppressed', 'dropped'], [
+                    ['queued', 'sending', 'claim', 'contract-author', ['not_expired', 'under_daily_cap']],
+                    ['queued', 'suppressed', 'over_cap', 'contract-author'],
+                    ['queued', 'expired', 'expire', 'contract-author'],
+                    ['queued', 'dropped', 'drop', 'contract-author'],
+                    ['sending', 'sent', 'provider_accepted', 'contract-author'],
+                    ['sending', 'retrying', 'provider_failed', 'contract-author', ['attempts_left']],
+                    ['sending', 'given_up', 'provider_failed', 'contract-author', ['no_attempts_left']],
+                    ['sending', 'dropped', 'cannot_open', 'contract-author'],
+                    ['retrying', 'sending', 'claim', 'contract-author', ['not_expired', 'due']],
+                    ['retrying', 'expired', 'expire', 'contract-author'],
+                    ['retrying', 'dropped', 'drop', 'contract-author'],
+                ]),
             'webhook-event' => self::m('webhook-event', '0.2.0', 'received', ['applied', 'duplicate_ignored', 'recorded_no_effect'],
                 ['received', 'verified', 'quarantined', 'applied', 'duplicate_ignored', 'recorded_no_effect'], [
                     ['received', 'verified', 'all_checks_passed', 'contract-author'],

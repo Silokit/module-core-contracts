@@ -28,6 +28,8 @@ use SiloKit\Contracts\Money\ProviderFee;
 use SiloKit\Contracts\Escrow\ServiceRef;
 use SiloKit\Contracts\Identity\AuthRef;
 use SiloKit\Contracts\Storage\StorageKey;
+use SiloKit\Contracts\Communications\CommunicationRules;
+use SiloKit\Contracts\Communications\Recipient;
 use SiloKit\Contracts\Storage\StorageRules;
 use SiloKit\Contracts\Storage\SubjectRef;
 
@@ -222,5 +224,41 @@ final class VectorsConformanceTest extends ContractsTestCase
         self::assertSame($object['object_id'], Id::of(IdType::StorageObject, $object['object_id'])->value);
         $this->expectException(ContractViolation::class);
         StorageKey::of(self::json('fixtures/invalid/storage__key__dot-dot.json'));
+    }
+
+    public function testCommunicationsVectors(): void
+    {
+        $v = self::json('conformance/vectors/communications.json');
+        $key = (string) hex2bin($v['fingerprint_key']);
+        foreach ($v['recipients'] as $case) {
+            try {
+                $r = Recipient::of($case['channel'], $case['recipient']);
+            } catch (ContractViolation $e) {
+                self::assertSame($case['error'] ?? 'none', $e->errorCode->value, $case['name']);
+                continue;
+            }
+            self::assertArrayNotHasKey('error', $case, $case['name']);
+            self::assertSame([$case['normalised'], $case['masked'], $case['fingerprint']], [$r->value(), $r->masked(), $r->fingerprint($key)], $case['name']);
+            self::assertStringNotContainsString($case['normalised'], print_r($r, true), 'dumps show only the masked form');
+        }
+        foreach ($v['seal_keys'] as $case) {
+            self::assertSame($case['key'], bin2hex(CommunicationRules::sealKey((string) hex2bin($case['ikm']), SiloId::of($case['silo_id']))), $case['name']);
+        }
+        foreach ($v['associated_data'] as $case) {
+            self::assertSame($case['associated_data'], CommunicationRules::associatedData($case['message']), $case['name']);
+        }
+        foreach ($v['caps'] as $case) {
+            $today = \count(array_filter($case['admitted_at'], static fn (string $t): bool => substr($t, 0, 10) === substr($case['now'], 0, 10)));
+            self::assertSame($case['admits'], CommunicationRules::capAdmits($today, $case['cap']), $case['name']);
+        }
+        foreach ($v['retries'] as $case) {
+            try {
+                $delay = CommunicationRules::retryDelay($case['failures']);
+                self::assertArrayHasKey('delay_seconds', $case, $case['name']);
+                self::assertSame($case['delay_seconds'], $delay, $case['name']);
+            } catch (ContractViolation $e) {
+                self::assertSame($case['error'] ?? 'none', $e->errorCode->value, $case['name']);
+            }
+        }
     }
 }
