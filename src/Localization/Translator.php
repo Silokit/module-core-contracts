@@ -15,8 +15,11 @@ use SiloKit\Contracts\Context\SiloContext;
 interface Translator
 {
     /**
-     * @param array<string, string|int|\SiloKit\Contracts\Time\Timestamp> $params by argument name
-     * @throws \SiloKit\Contracts\Error\ContractViolation VALIDATION_FAILED for an unknown key or a missing value
+     * Values by argument name: strings for simple and select arguments, integers for number and plural
+     * arguments (never floats), ZonedTime for date and time arguments.
+     *
+     * @param array<string, string|int|ZonedTime> $params
+     * @throws \SiloKit\Contracts\Error\ContractViolation VALIDATION_FAILED for an unknown key or a missing or mistyped value
      */
     public function text(SiloContext $context, string $key, array $params, string $locale): string;
 }

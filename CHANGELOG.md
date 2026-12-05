@@ -10,6 +10,7 @@
   an explicit time zone; no floating point, no intl needed), conformance-tested against
   `conformance/vectors/localization.json` (CLDR 41) plus noon and midnight, which the vectors lack.
   `PersonDirectory::setPreferredLocale` (identity 1.0.0-rc.3). Lifecycle `message` follows 0.2.0.
+  `ZonedTime` (a timestamp with the IANA zone to show it in) is what a message's date and time arguments take.
 
 - **Communications interfaces** (adoption track T3.2, D46). Contracts pinned at `7b6e0a1`.
   `Communications\Messages` (the service module-communications implements), `MessageTransport` (the
