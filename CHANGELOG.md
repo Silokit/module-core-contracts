@@ -2,6 +2,15 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Localization interfaces** (translations, D47, D50). Contracts pinned at `860f52d`.
+  `Localization\Locales`, `Translator` and `Formatter` (module-localization implements them),
+  `LocaleRules` (rules localization.tag, supported, resolve, direction, key, catalogue, message with the
+  allowed ICU subset, completeness, fallback, isolate) and `LocaleFormat` (rule localization.format from
+  a locale's CLDR data: integers, money from minor units with the registry's scale, short date and time in
+  an explicit time zone; no floating point, no intl needed), conformance-tested against
+  `conformance/vectors/localization.json` (CLDR 41) plus noon and midnight, which the vectors lack.
+  `PersonDirectory::setPreferredLocale` (identity 1.0.0-rc.3). Lifecycle `message` follows 0.2.0.
+
 - **Communications interfaces** (adoption track T3.2, D46). Contracts pinned at `7b6e0a1`.
   `Communications\Messages` (the service module-communications implements), `MessageTransport` (the
   provider port per channel), `OutboundMessage`, `TransportFailure`, `Recipient` (normalising, masking and

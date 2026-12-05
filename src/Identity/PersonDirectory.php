@@ -40,6 +40,13 @@ interface PersonDirectory
     public function linkAuthRef(AuthenticatedRequest $caller, Id $personId, AuthRef $ref, string $reason, IdempotencyKey $key): array;
 
     /**
+     * Sets or clears (null) the PERSON's preferred locale, on the person's behalf (operation
+     * setPreferredLocale; rule localization.preference): Policy UPDATE on person, Hub Audit. The locale must
+     * be canonical; it is kept even where a Silo does not support it. Returns the PERSON.
+     */
+    public function setPreferredLocale(AuthenticatedRequest $caller, Id $personId, ?string $locale, IdempotencyKey $key): array;
+
+    /**
      * Grants the PERSON a PERSONA in the request's Silo, as the application's onboarding decides.
      *
      * @param array<string, string|bool|int> $attributes

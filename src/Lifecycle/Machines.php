@@ -146,7 +146,7 @@ final class Machines
                 ['stored', 'deleting', 'delete', 'contract-author', ['not_retained']],
                 ['deleting', 'deleted', 'content_removed', 'contract-author', ['provider_confirmed_removal']],
             ]),
-            'message' => self::m('message', '0.1.0', 'queued', ['sent', 'given_up', 'expired', 'suppressed', 'dropped'],
+            'message' => self::m('message', '0.2.0', 'queued', ['sent', 'given_up', 'expired', 'suppressed', 'dropped'],
                 ['queued', 'sending', 'retrying', 'sent', 'given_up', 'expired', 'suppressed', 'dropped'], [
                     ['queued', 'sending', 'claim', 'contract-author', ['not_expired', 'under_daily_cap']],
                     ['queued', 'suppressed', 'over_cap', 'contract-author'],
