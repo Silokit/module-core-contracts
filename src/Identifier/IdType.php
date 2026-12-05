@@ -53,6 +53,7 @@ enum IdType: string
     case Request = 'request';
     case Review = 'review';
     case ServicePrincipal = 'service-principal';
+    case SettingVersion = 'setting-version';
     case StorageObject = 'storage-object';
     case Tombstone = 'tombstone';
     case Wallet = 'wallet';
@@ -71,7 +72,7 @@ enum IdType: string
             self::Payout => 'pot_', self::Persona => 'psn_', self::Person => 'per_', self::Policy => 'pol_',
             self::Product => 'prd_', self::ProviderAccount => 'pac_', self::ProviderFeePolicy => 'pfp_', self::ReadinessReport => 'rdy_', self::Reconciliation => 'rcn_',
             self::Recovery => 'rcv_', self::Refund => 'rfd_', self::Request => 'req_', self::Review => 'rvw_',
-            self::ServicePrincipal => 'spn_', self::StorageObject => 'obj_', self::Tombstone => 'tmb_', self::Wallet => 'wal_',
+            self::ServicePrincipal => 'spn_', self::SettingVersion => 'stv_', self::StorageObject => 'obj_', self::Tombstone => 'tmb_', self::Wallet => 'wal_',
             self::WebhookEndpoint => 'whk_',
         };
     }

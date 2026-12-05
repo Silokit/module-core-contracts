@@ -29,6 +29,8 @@ use SiloKit\Contracts\Escrow\ServiceRef;
 use SiloKit\Contracts\Identity\AuthRef;
 use SiloKit\Contracts\Storage\StorageKey;
 use SiloKit\Contracts\Communications\CommunicationRules;
+use SiloKit\Contracts\Configuration\SettingRules;
+use SiloKit\Contracts\Secrets\SecretRules;
 use SiloKit\Contracts\Communications\Recipient;
 use SiloKit\Contracts\Storage\StorageRules;
 use SiloKit\Contracts\Storage\SubjectRef;
@@ -259,6 +261,52 @@ final class VectorsConformanceTest extends ContractsTestCase
             } catch (ContractViolation $e) {
                 self::assertSame($case['error'] ?? 'none', $e->errorCode->value, $case['name']);
             }
+        }
+    }
+    public function testConfigurationVectors(): void
+    {
+        $v = self::json('conformance/vectors/configuration.json');
+        foreach ($v['keys'] as $case) {
+            try {
+                self::assertSame($case['owner'] ?? 'invalid', SettingRules::owner($case['key']), $case['name']);
+            } catch (ContractViolation $e) {
+                self::assertFalse($case['valid'], $case['name'] . ': ' . $e->getMessage());
+            }
+        }
+        foreach ($v['definitions'] as $case) {
+            try {
+                SettingRules::checkDefinition($case['definition']);
+                self::assertTrue($case['valid'], $case['name']);
+            } catch (ContractViolation $e) {
+                self::assertFalse($case['valid'], $case['name'] . ': ' . $e->getMessage());
+            }
+        }
+        foreach ($v['values'] as $case) {
+            $d = $v['definitions_by_key'][$case['definition']];
+            try {
+                self::assertSame($case['value'], SettingRules::checkValue($d, $case['value']), $case['name']);
+                self::assertTrue($case['valid'], $case['name']);
+            } catch (ContractViolation) {
+                self::assertFalse($case['valid'], $case['name']);
+            }
+        }
+        foreach ($v['resolutions'] as $case) {
+            self::assertSame([$case['value'], $case['source']], SettingRules::resolve($v['definitions_by_key'][$case['definition']], $case['layers']), $case['name']);
+        }
+        foreach ($v['change_digests'] as $case) {
+            self::assertSame($case['digest'], SettingRules::changeDigest(SiloId::of($case['silo_id']), $case['key'], $case['value']), $case['name']);
+        }
+        foreach ($v['secret_keys'] as $case) {
+            self::assertSame($case['key'], bin2hex(SecretRules::sealKey((string) hex2bin($case['master']), SiloId::of($case['silo_id']))), $case['name']);
+        }
+        foreach ($v['secret_associated_data'] as $case) {
+            self::assertSame($case['associated_data'], SecretRules::associatedData($case['ref'], SiloId::of($case['silo_id']), $case['key_id']), $case['name']);
+        }
+        foreach ($v['secret_fingerprints'] as $case) {
+            self::assertSame($case['fingerprint'], SecretRules::fingerprint((string) hex2bin($case['master']), SiloId::of($case['silo_id']), $case['value']), $case['name']);
+        }
+        foreach ($v['reveals'] as $case) {
+            self::assertSame($case['allowed'], SecretRules::revealAllowed($case['declared'], $case['ref']), $case['name']);
         }
     }
 }

@@ -45,7 +45,7 @@ final class LifecycleConformanceTest extends ContractsTestCase
         // Lifecycles owned by preliminary domains (domain, deployment, gigs, readiness) arrive with their gates;
         // storage's and communications' arrive early with the adoption track (D44, D46).
         $deferred = ['domain', 'domain-connection', 'deployment', 'gig', 'gig-application', 'sensitive-change'];
-        self::assertEqualsCanonicalizing(['domain', 'deployment', 'gigs', 'frontend-connection', 'readiness', 'storage', 'communications'], $preliminary);
+        self::assertEqualsCanonicalizing(['domain', 'deployment', 'gigs', 'frontend-connection', 'readiness', 'storage', 'communications', 'configuration'], $preliminary);
 
         $inContracts = array_map(static fn (string $f): string => basename($f, '.v1.yaml'), glob(self::dir() . '/state-machines/*.v1.yaml'));
         self::assertEqualsCanonicalizing(array_values(array_diff($inContracts, $deferred)), array_keys(Machines::all()));

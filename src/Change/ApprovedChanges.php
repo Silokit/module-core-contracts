@@ -19,6 +19,6 @@ use SiloKit\Contracts\Identifier\Id;
  */
 interface ApprovedChanges
 {
-    /** @param string $type contracts deployment/change type: dns, production_deployment, database_migration, payment_configuration, security_policy */
+    /** @param string $type contracts deployment/change type: dns, production_deployment, database_migration, payment_configuration, security_policy, configuration (D48) */
     public function approved(SiloContext $context, Id $changeId, string $type, string $proposalDigest): bool;
 }
