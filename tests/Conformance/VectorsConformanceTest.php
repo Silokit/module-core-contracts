@@ -291,10 +291,27 @@ final class VectorsConformanceTest extends ContractsTestCase
             }
         }
         foreach ($v['resolutions'] as $case) {
-            self::assertSame([$case['value'], $case['source']], SettingRules::resolve($v['definitions_by_key'][$case['definition']], $case['layers']), $case['name']);
+            self::assertSame([$case['value'], $case['source']], SettingRules::resolve($v['definitions_by_key'][$case['definition']], $case['layers'], $case['scope'] ?? null), $case['name']);
+        }
+        foreach ($v['scope_refs'] as $case) {
+            try {
+                self::assertSame([$case['scope_type'] ?? 'invalid', $case['id'] ?? ''], SettingRules::scopeRef($case['ref']), $case['name']);
+            } catch (ContractViolation) {
+                self::assertFalse($case['valid'], $case['name']);
+            }
+        }
+        foreach ($v['change_layers'] as $case) {
+            try {
+                self::assertSame($case['layer'] ?? 'error', SettingRules::changeLayer($v['definitions_by_key'][$case['definition']], $case['scope']), $case['name']);
+            } catch (ContractViolation $e) {
+                self::assertSame($case['error'] ?? 'none', $e->errorCode->value, $case['name']);
+            }
+        }
+        foreach ($v['next_versions'] as $case) {
+            self::assertSame($case['version'], SettingRules::nextVersion($case['history'], $case['key'], $case['scope']), $case['name']);
         }
         foreach ($v['change_digests'] as $case) {
-            self::assertSame($case['digest'], SettingRules::changeDigest(SiloId::of($case['silo_id']), $case['key'], $case['value']), $case['name']);
+            self::assertSame($case['digest'], SettingRules::changeDigest(SiloId::of($case['silo_id']), $case['key'], $case['value'], $case['scope'] ?? null), $case['name']);
         }
         foreach ($v['secret_keys'] as $case) {
             self::assertSame($case['key'], bin2hex(SecretRules::sealKey((string) hex2bin($case['master']), SiloId::of($case['silo_id']))), $case['name']);

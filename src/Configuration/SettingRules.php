@@ -9,7 +9,7 @@ use SiloKit\Contracts\Identifier\SiloId;
 use SiloKit\Contracts\Json\CanonicalJson;
 
 /**
- * Rules configuration.key, definition, value and layers (D48), as pure functions, conformance-tested
+ * Rules configuration.key, definition, value, layers, scope and history (D48, D51), as pure functions, conformance-tested
  * against `conformance/vectors/configuration.json`. A definition is a contracts configuration/definition
  * document; a value is never coerced.
  */
@@ -17,9 +17,12 @@ final class SettingRules
 {
     public const RESERVED_OWNERS = ['silokit', 'core', 'security', 'ledger', 'payment'];
     public const TYPES = ['integer', 'boolean', 'string', 'string_list', 'money', 'duration_seconds', 'secret_ref'];
-    public const LAYERS = ['default', 'application', 'silo'];
+    public const LAYERS = ['default', 'application', 'silo', 'scope'];
+    public const OVERRIDE_LAYERS = ['application', 'silo', 'scope'];
     public const DEFAULT_MAX_STALENESS_SECONDS = 30;
     private const KEY = '/^[a-z][a-z0-9_]{0,31}(\.[a-z][a-z0-9_]{0,47}){1,3}$/D';
+    private const SCOPE_TYPE = '/^[a-z][a-z0-9_]{0,31}$/D';
+    private const SCOPE_REF = '/^([a-z][a-z0-9_]{0,31}):([a-z0-9][a-z0-9-]{0,63})$/D';
     private const VAULT_REF = '/^vault:\/\/[A-Za-z0-9\/_.-]+$/D';
     private const AMOUNT = '/^(0|[1-9][0-9]{0,17})$/D';
     /** The subset PCRE and ECMA-262 share: no lookaround or flags `(?`, no backreferences, `\k`, `\p` or `\b`. */
@@ -54,8 +57,16 @@ final class SettingRules
         self::owner((string) $d['key']);
         $t = $d['type'];
         if (!\in_array($t, self::TYPES, true) || !\is_array($d['overridable_at'])
-            || array_diff($d['overridable_at'], ['application', 'silo']) !== [] || !\is_bool($d['sensitive'])) {
+            || array_diff($d['overridable_at'], self::OVERRIDE_LAYERS) !== [] || !\is_bool($d['sensitive'])) {
             throw ContractViolation::validation("Setting {$d['key']}: unknown type or layer.");
+        }
+        // D51: the scope layer exactly when a scope type is named; a secret reference is never scoped.
+        $scoped = \in_array('scope', $d['overridable_at'], true);
+        if ($scoped !== \array_key_exists('scope_type', $d)) {
+            throw ContractViolation::validation("Setting {$d['key']}: the scope layer goes with a scope_type.");
+        }
+        if ($scoped && ($t === 'secret_ref' || !\is_string($d['scope_type']) || preg_match(self::SCOPE_TYPE, $d['scope_type']) !== 1)) {
+            throw ContractViolation::validation("Setting {$d['key']}: a lowercase scope_type, never on a secret reference.");
         }
         if ($t === 'integer' || $t === 'duration_seconds') {
             if (!\is_int($d['min'] ?? null) || !\is_int($d['max'] ?? null) || $d['min'] > $d['max'] || ($t === 'duration_seconds' && $d['min'] < 0)) {
@@ -118,16 +129,82 @@ final class SettingRules
     }
 
     /**
-     * Rule configuration.layers: the most specific layer the definition lets override whose value still
-     * fits it; otherwise the default.
+     * Rule configuration.scope: a place `<scope_type>:<id>` inside the caller's Silo, never a wildcard.
+     *
+     * @return array{0: string, 1: string} scope type, id
+     */
+    public static function scopeRef(string $scope): array
+    {
+        if (preg_match(self::SCOPE_REF, $scope, $m) !== 1) {
+            throw ContractViolation::validation('A scope is <scope_type>:<id>, lowercase, never a wildcard.');
+        }
+
+        return [$m[1], $m[2]];
+    }
+
+    /**
+     * Whether a read naming $scope sees the definition's scope layer: only a place of its own scope type.
      *
      * @param array<string, mixed> $d
-     * @param array{application?: mixed, silo?: mixed} $layers null: no value at that layer
+     */
+    public static function appliesTo(array $d, ?string $scope): bool
+    {
+        return $scope !== null && \in_array('scope', $d['overridable_at'], true)
+            && self::scopeRef($scope)[0] === ($d['scope_type'] ?? null);
+    }
+
+    /**
+     * Rule configuration.history: the layer a set, clear or rollback changes. `silo` without a scope,
+     * `scope` with a place of the definition's scope type; anything else is refused.
+     *
+     * @param array<string, mixed> $d
+     */
+    public static function changeLayer(array $d, ?string $scope): string
+    {
+        if ($scope === null) {
+            if (!\in_array('silo', $d['overridable_at'], true)) {
+                throw ContractViolation::validation("Setting {$d['key']} is not overridable at the Silo layer.");
+            }
+
+            return 'silo';
+        }
+        if (!self::appliesTo($d, $scope)) {
+            throw ContractViolation::validation("Setting {$d['key']} takes no value for {$scope}.");
+        }
+
+        return 'scope';
+    }
+
+    /**
+     * Rule configuration.history: versions count per (key, scope).
+     *
+     * @param list<array{key: string, scope?: ?string, version: int}> $history
+     */
+    public static function nextVersion(array $history, string $key, ?string $scope): int
+    {
+        $last = 0;
+        foreach ($history as $h) {
+            if ($h['key'] === $key && ($h['scope'] ?? null) === $scope) {
+                $last = max($last, $h['version']);
+            }
+        }
+
+        return $last + 1;
+    }
+
+    /**
+     * Rule configuration.layers: the most specific layer the definition lets override whose value still
+     * fits it; otherwise the default. The scope layer counts only when $scope is a place of the
+     * definition's scope type (D51); otherwise the read resolves as the Silo.
+     *
+     * @param array<string, mixed> $d
+     * @param array{application?: mixed, silo?: mixed, scope?: mixed} $layers null: no value at that layer
      * @return array{0: mixed, 1: string} value, source layer
      */
-    public static function resolve(array $d, array $layers): array
+    public static function resolve(array $d, array $layers, ?string $scope = null): array
     {
-        foreach (['silo', 'application'] as $layer) {
+        $order = self::appliesTo($d, $scope) ? ['scope', 'silo', 'application'] : ['silo', 'application'];
+        foreach ($order as $layer) {
             $v = $layers[$layer] ?? null;
             if ($v === null || !\in_array($layer, $d['overridable_at'], true)) {
                 continue;
@@ -142,10 +219,19 @@ final class SettingRules
         return [$d['default'], 'default'];
     }
 
-    /** Rule configuration.sensitive: the digest an approved change of type `configuration` is bound to. */
-    public static function changeDigest(SiloId $silo, string $key, mixed $value): string
+    /**
+     * Rule configuration.sensitive: the digest an approved change of type `configuration` is bound to. A
+     * place's change also binds its scope (D51); a Silo-layer digest is unchanged.
+     */
+    public static function changeDigest(SiloId $silo, string $key, mixed $value, ?string $scope = null): string
     {
-        return CanonicalJson::digest(['key' => $key, 'silo_id' => $silo->value, 'value' => $value]);
+        $body = ['key' => $key, 'silo_id' => $silo->value, 'value' => $value];
+        if ($scope !== null) {
+            self::scopeRef($scope);
+            $body['scope'] = $scope;
+        }
+
+        return CanonicalJson::digest($body);
     }
 
     private static function anchored(string $pattern): string

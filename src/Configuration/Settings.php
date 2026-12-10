@@ -9,14 +9,18 @@ use SiloKit\Contracts\Idempotency\IdempotencyKey;
 
 /**
  * A Silo's runtime settings (adoption track D38 T3.3, D48; rules configuration.*; operations listSettings,
- * getSetting, setSetting, clearSetting, rollbackSetting, listSettingVersions). module-configuration
+ * getSetting, setSetting, clearSetting, rollbackSetting, listSettingVersions, listSettingOverrides). module-configuration
  * implements it; applications reach it through Core (`$kit->extension('configuration')->settings`).
  *
  * Definitions are declared at boot, never here. Core, the security module and money gates never read
  * settings (rule configuration.invariants). Arrays are contracts documents: configuration/setting,
  * configuration/version and the request documents.
  *
- * Policy on `setting` (attributes key, owner): READ for setting(), settings() and versions(); CONFIGURE
+ * Places (D51): $scope is `<scope_type>:<id>`, a place inside the Silo such as `rank:park-station`. A
+ * definition with that scope_type resolves through the place's own value first, then the Silo's; any other
+ * definition resolves as the Silo. Requests carry an optional `scope`; versions count per (key, scope).
+ *
+ * Policy on `setting` (attributes key, owner, and scope for a place): READ for setting(), settings() and versions(); CONFIGURE
  * for changes. value() is for the application's own code and is not Policy-checked or audited.
  */
 interface Settings
@@ -26,16 +30,24 @@ interface Settings
      *
      * @throws \SiloKit\Contracts\Error\SiloKitException RESOURCE_NOT_FOUND for an undefined key
      */
-    public function value(SiloContext $context, string $key): mixed;
+    public function value(SiloContext $context, string $key, ?string $scope = null): mixed;
 
     /** @return array<string, mixed> configuration/setting */
-    public function setting(SiloContext $context, string $key): array;
+    public function setting(SiloContext $context, string $key, ?string $scope = null): array;
 
     /** @return list<array<string, mixed>> configuration/setting, by key */
-    public function settings(SiloContext $context): array;
+    public function settings(SiloContext $context, ?string $scope = null): array;
 
-    /** @return list<array<string, mixed>> configuration/version, newest first */
-    public function versions(SiloContext $context, string $key): array;
+    /** @return list<array<string, mixed>> configuration/version of the Silo layer, or of one place; newest first */
+    public function versions(SiloContext $context, string $key, ?string $scope = null): array;
+
+    /**
+     * Every place in the Silo with its own value for $key.
+     *
+     * @return array<string, mixed> configuration/overrides
+     * @throws \SiloKit\Contracts\Error\SiloKitException RESOURCE_NOT_FOUND for an undefined key, VALIDATION_FAILED for an unscoped one
+     */
+    public function overrides(SiloContext $context, string $key): array;
 
     /**
      * @param array<string, mixed> $request configuration/set-request

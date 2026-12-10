@@ -2,6 +2,12 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Settings per place** (D51, amendment v12.1.18). Contracts pinned at `951297a` (configuration 0.2.0).
+  `Settings::value`, `setting`, `settings` and `versions` take an optional `$scope` (`<scope_type>:<id>`);
+  new `Settings::overrides`. *Breaking for implementers* (module-configuration and test doubles add the
+  parameter). `SettingRules` gains `scopeRef`, `appliesTo`, `changeLayer`, `nextVersion`, and a scope for
+  `resolve` and `changeDigest` (a Silo-layer digest is unchanged); conformance-tested.
+
 - **Localization interfaces** (translations, D47, D50). Contracts pinned at `860f52d`.
   `Localization\Locales`, `Translator` and `Formatter` (module-localization implements them),
   `LocaleRules` (rules localization.tag, supported, resolve, direction, key, catalogue, message with the
