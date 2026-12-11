@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace SiloKit\Contracts\Lifecycle;
 
 /**
- * Handwritten Foundation v1 lifecycles, mirroring contracts 0.2.0 `state-machines/` (and `policy-document`, D38 T1.2; `storage-object`, D44; `message`, D46).
+ * Handwritten Foundation v1 lifecycles, mirroring contracts 0.2.0 `state-machines/` (and `policy-document`, D38 T1.2; `storage-object`, D44; `message`, D46;
+ * `challenge`, `session`, `account-recovery`, D52).
  * Conformance tests compare every state, guard and transition with the pinned contracts.
  * Domain, deployment, gig and sensitive-change lifecycles arrive with their gates.
  */
@@ -25,7 +26,8 @@ final class Machines
     {
         $all = [];
         foreach (['silo', 'idempotency-record', 'module-installation', 'outbox-message', 'freeze', 'order', 'escrow',
-            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object', 'message'] as $name) {
+            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object', 'message',
+            'challenge', 'session', 'account-recovery'] as $name) {
             $all[$name] = self::get($name);
         }
 
@@ -168,6 +170,36 @@ final class Machines
                     ['verified', 'duplicate_ignored', 'duplicate', 'contract-author'],
                     ['verified', 'recorded_no_effect', 'stale_or_informational', 'contract-author'],
                     ['quarantined', 'received', 'operator_reprocess', 'contract-author', ['policy_allow', 'all_checks_rerun']],
+                ]),
+            'challenge' => self::m('challenge', '0.1.0', 'issued', ['verified', 'failed', 'expired'],
+                ['issued', 'verified', 'failed', 'expired'], [
+                    ['issued', 'verified', 'verify', 'contract-author', ['code_matches', 'not_expired']],
+                    ['issued', 'failed', 'verify', 'contract-author', ['code_wrong', 'no_attempts_left']],
+                    ['issued', 'expired', 'expire', 'contract-author', ['past_expires_at']],
+                ]),
+            'session' => self::m('session', '0.1.0', 'pending_confirmation', ['revoked', 'expired'],
+                ['pending_confirmation', 'active', 'revoked', 'expired'], [
+                    ['pending_confirmation', 'active', 'answered_yes', 'contract-author', ['answered_from_trusted_session']],
+                    ['pending_confirmation', 'active', 'start', 'contract-author', ['device_trusted_or_mode_notify']],
+                    ['pending_confirmation', 'revoked', 'answered_no', 'contract-author'],
+                    ['pending_confirmation', 'expired', 'expire', 'contract-author'],
+                    ['active', 'revoked', 'revoke', 'contract-author'],
+                    ['active', 'expired', 'expire', 'contract-author', ['past_expires_at']],
+                ]),
+            'account-recovery' => self::m('account-recovery', '0.1.0', 'requested', ['completed', 'rejected', 'expired'],
+                ['requested', 'awaiting_email', 'awaiting_proof', 'awaiting_approval', 'ready', 'completed', 'rejected', 'expired'], [
+                    ['requested', 'awaiting_email', 'start_self_service', 'contract-author', ['recovery_email_matches']],
+                    ['requested', 'awaiting_approval', 'start_attested', 'contract-author', ['requester_holds_attester_role', 'evidence_present']],
+                    ['awaiting_email', 'awaiting_proof', 'email_proved', 'contract-author', ['recovery_grant_consumed']],
+                    ['awaiting_proof', 'ready', 'proof_accepted', 'contract-author'],
+                    ['awaiting_proof', 'rejected', 'proof_refused', 'contract-author'],
+                    ['awaiting_approval', 'ready', 'approve', 'contract-author', ['approver_is_not_requester', 'approver_holds_approver_role', 'before_deadline']],
+                    ['awaiting_approval', 'rejected', 'reject', 'contract-author', ['approver_is_not_requester']],
+                    ['awaiting_email', 'expired', 'expire', 'contract-author', ['past_deadline']],
+                    ['awaiting_proof', 'expired', 'expire', 'contract-author', ['past_deadline']],
+                    ['awaiting_approval', 'expired', 'expire', 'contract-author', ['past_deadline']],
+                    ['ready', 'completed', 'complete', 'contract-author', ['new_phone_grant_consumed', 'new_phone_unbound']],
+                    ['ready', 'expired', 'expire', 'contract-author', ['past_deadline']],
                 ]),
             default => throw new \InvalidArgumentException("Unknown or not-yet-supported lifecycle '{$name}'."),
         };

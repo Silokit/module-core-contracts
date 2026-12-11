@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SiloKit\Contracts\Authentication;
+
+use SiloKit\Contracts\Context\SiloContext;
+use SiloKit\Contracts\Identifier\Id;
+use SiloKit\Contracts\Idempotency\IdempotencyKey;
+
+/**
+ * Phone sign-in, purpose-bound one-time codes, sessions, devices and recovery (D52; contracts domain
+ * `authentication`; rules authentication.*; operations under /auth). module-auth implements it in the Hub;
+ * applications reach it through Core (`$kit->extension('auth')->phone`).
+ *
+ * The caller is a resolved Silo context: the application's integration service principal for sign-in and
+ * sessions, a PERSONA for attesting or deciding a recovery. Policy decides every call, on resources
+ * `auth_challenge` (ISSUE_CHALLENGE, VERIFY_CHALLENGE, READ), `auth_grant` (CONSUME_GRANT), `auth_session`
+ * (START_SESSION, REFRESH_SESSION, REVOKE_SESSION, ANSWER_NEW_DEVICE, READ), `auth_recovery_email`
+ * (SET_RECOVERY_EMAIL) and `auth_recovery` (START_RECOVERY with attribute `path`, PROVE_RECOVERY_EMAIL,
+ * RECORD_RECOVERY_PROOF, APPROVE, COMPLETE_RECOVERY, READ). Who may attest and who may approve a recovery
+ * are therefore Policy roles the application names.
+ *
+ * Codes, grants and tokens are #[\SensitiveParameter] and never logged, audited, published or thrown
+ * (rule authentication.code-secrecy). Verifying, consuming and refreshing take no idempotency key on
+ * purpose: a retry of a used credential is refused, never replayed. Arrays are contracts documents.
+ */
+interface PhoneAuthentication
+{
+    /**
+     * Issues a challenge and queues its code through module-communications in the caller's Silo.
+     *
+     * @param array<string, mixed> $request contracts authentication/challenge-request
+     * @return array<string, mixed> contracts authentication/challenge
+     * @throws \SiloKit\Contracts\Error\SiloKitException VALIDATION_FAILED, RATE_LIMITED (blocked, locked or over a limit)
+     */
+    public function issueChallenge(SiloContext $caller, #[\SensitiveParameter] array $request, IdempotencyKey $key): array;
+
+    /** @return array<string, mixed> contracts authentication/challenge */
+    public function challenge(SiloContext $caller, string $challengeId): array;
+
+    /**
+     * @return array<string, mixed> contracts authentication/grant
+     * @throws \SiloKit\Contracts\Error\SiloKitException UNAUTHENTICATED (wrong, expired, used), RATE_LIMITED
+     */
+    public function verify(SiloContext $caller, string $challengeId, #[\SensitiveParameter] string $code): array;
+
+    /**
+     * Consumes a grant for the action about to be performed, atomically and once (D52 A5).
+     *
+     * @param array<string, mixed> $binding contracts authentication/binding
+     * @return array<string, mixed> contracts authentication/consumed-grant
+     * @throws \SiloKit\Contracts\Error\SiloKitException UNAUTHENTICATED for every mismatch alike
+     */
+    public function consume(SiloContext $caller, #[\SensitiveParameter] string $grant, string $purpose, array $binding): array;
+
+    /**
+     * Signs in with a `sign_in` grant. The first sign-in with a phone creates the PERSON (auth_ref
+     * `silokit.phone`) and binds the phone.
+     *
+     * @param array<string, mixed> $request contracts authentication/session-request
+     * @return array<string, mixed> contracts authentication/sign-in
+     */
+    public function startSession(SiloContext $caller, #[\SensitiveParameter] array $request): array;
+
+    /**
+     * @param array<string, mixed> $request contracts authentication/assertion-session-request
+     * @return array<string, mixed> contracts authentication/sign-in
+     */
+    public function startSessionByAssertion(SiloContext $caller, #[\SensitiveParameter] array $request): array;
+
+    /** @return array<string, mixed> contracts authentication/token-pair */
+    public function refresh(SiloContext $caller, #[\SensitiveParameter] string $refreshToken): array;
+
+    /** @return array<string, mixed> contracts authentication/session */
+    public function revoke(SiloContext $caller, string $sessionId, string $reason): array;
+
+    /** "Was it you?" (rule authentication.new-device). @return array<string, mixed> contracts authentication/session */
+    public function answer(SiloContext $caller, string $sessionId, bool $wasMe, string $answeredFromSessionId): array;
+
+    /** @return list<array<string, mixed>> contracts authentication/session */
+    public function sessions(SiloContext $caller, Id $personId): array;
+
+    /** @return list<array<string, mixed>> contracts authentication/device */
+    public function devices(SiloContext $caller, Id $personId): array;
+
+    /** @return array<string, mixed> contracts authentication/recovery-email */
+    public function setRecoveryEmail(SiloContext $caller, #[\SensitiveParameter] string $grant, string $sessionId): array;
+
+    /**
+     * @param array<string, mixed> $request contracts authentication/recovery-request
+     * @return array<string, mixed> contracts authentication/recovery
+     */
+    public function startRecovery(SiloContext $caller, #[\SensitiveParameter] array $request, IdempotencyKey $key): array;
+
+    /** @return array<string, mixed> contracts authentication/recovery */
+    public function recovery(SiloContext $caller, string $recoveryId): array;
+
+    /** @return array<string, mixed> contracts authentication/recovery */
+    public function proveRecoveryEmail(SiloContext $caller, string $recoveryId, #[\SensitiveParameter] string $grant): array;
+
+    /** @return array<string, mixed> contracts authentication/recovery */
+    public function recordRecoveryProof(SiloContext $caller, string $recoveryId, bool $accepted, string $proofKind): array;
+
+    /** @return array<string, mixed> contracts authentication/recovery */
+    public function decideRecovery(SiloContext $caller, string $recoveryId, string $decision, string $reason): array;
+
+    /** @return array<string, mixed> contracts authentication/recovery */
+    public function completeRecovery(SiloContext $caller, string $recoveryId, #[\SensitiveParameter] string $grant): array;
+
+    /**
+     * Verifies an access token for an audience (rule authentication.session-rotation): signature, issuer,
+     * audience, expiry and an active session. No caller: the integration authenticates requests with it.
+     *
+     * @return array<string, mixed> contracts authentication/access-claims
+     * @throws \SiloKit\Contracts\Error\SiloKitException UNAUTHENTICATED
+     */
+    public function verifyAccess(#[\SensitiveParameter] string $accessToken, string $audience): array;
+}

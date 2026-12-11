@@ -43,9 +43,9 @@ final class LifecycleConformanceTest extends ContractsTestCase
         $manifest = self::yaml('compatibility/manifest.yaml')['domains'];
         $preliminary = array_keys(array_filter($manifest, static fn (array $d): bool => !$d['foundation_v1_required']));
         // Lifecycles owned by preliminary domains (domain, deployment, gigs, readiness) arrive with their gates;
-        // storage's and communications' arrive early with the adoption track (D44, D46); localization has none (D50).
+        // storage's and communications' arrive early with the adoption track (D44, D46); localization has none (D50); authentication's with D52.
         $deferred = ['domain', 'domain-connection', 'deployment', 'gig', 'gig-application', 'sensitive-change'];
-        self::assertEqualsCanonicalizing(['domain', 'deployment', 'gigs', 'frontend-connection', 'readiness', 'storage', 'communications', 'configuration', 'localization'], $preliminary);
+        self::assertEqualsCanonicalizing(['domain', 'deployment', 'gigs', 'frontend-connection', 'readiness', 'storage', 'communications', 'configuration', 'localization', 'authentication'], $preliminary);
 
         $inContracts = array_map(static fn (string $f): string => basename($f, '.v1.yaml'), glob(self::dir() . '/state-machines/*.v1.yaml'));
         self::assertEqualsCanonicalizing(array_values(array_diff($inContracts, $deferred)), array_keys(Machines::all()));

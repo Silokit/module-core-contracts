@@ -2,6 +2,16 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Phone sign-in** (D52, amendment v12.1.19). Contracts pinned at `29483fd` (authentication 0.1.0). New
+  `Authentication\PhoneAuthentication` (module-auth implements it: challenges, grants, sessions, devices,
+  recovery, access-token verification) and `AuthenticationRules` (rules authentication.*: Hub keys,
+  fingerprints, code and token hashes, unbiased codes, binding digests, targets, attempts, blocks and locks,
+  sliding-window limits, code policy, grants, HS256 access tokens, refresh rotation, new devices, answers,
+  recovery decisions, the `silokit.phone` auth_ref), conformance-tested against
+  `conformance/vectors/authentication.json`. Lifecycles `challenge`, `session`, `account-recovery`.
+  `Database\HubWork` and `Module\HubServices` (extends `Services`, so existing implementations stay valid):
+  one Hub transaction with Hub audit and Hub outbox, for modules whose records live in the Hub (D52 A4).
+
 - **Settings per place** (D51, amendment v12.1.18). Contracts pinned at `951297a` (configuration 0.2.0).
   `Settings::value`, `setting`, `settings` and `versions` take an optional `$scope` (`<scope_type>:<id>`);
   new `Settings::overrides`. *Breaking for implementers* (module-configuration and test doubles add the

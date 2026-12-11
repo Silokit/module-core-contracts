@@ -1,0 +1,390 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SiloKit\Contracts\Authentication;
+
+use SiloKit\Contracts\Communications\Recipient;
+use SiloKit\Contracts\Error\ContractViolation;
+use SiloKit\Contracts\Error\ErrorCode;
+use SiloKit\Contracts\Error\SiloKitException;
+use SiloKit\Contracts\Identity\AuthRef;
+use SiloKit\Contracts\Json\CanonicalJson;
+use SiloKit\Contracts\Time\Timestamp;
+
+/**
+ * Rules authentication.* (D52) as pure functions, matching contracts `conformance/reference/rules.py` and
+ * `conformance/vectors/authentication.json`. Codes, grants and tokens pass through as
+ * #[\SensitiveParameter]; nothing here logs or stores.
+ */
+final class AuthenticationRules
+{
+    public const PHONE_PROVIDER = 'silokit.phone';
+    public const PURPOSE = '/^(sign_in|step_up|new_device|recovery|guardian_consent|[a-z][a-z0-9_]{0,31}:[a-z][a-z0-9_]{0,47})$/D';
+    public const NAME = '/^[a-z][a-z0-9_]{0,31}$/D';
+    public const SUBJECT = '/^aus_[0-9A-HJKMNP-TV-Z]{26}$/D';
+    public const GRANT = '/^grt_[A-Za-z0-9_-]{43}$/D';
+    public const REFRESH = '/^rft_[A-Za-z0-9_-]{43}$/D';
+    private const ACTION = '/^[a-z][a-z0-9_]{0,31}(\.[a-z][a-z0-9_]{0,47}){1,3}$/D';
+    public const KEY_USES = ['fingerprint', 'code', 'token', 'access', 'seal'];
+    /** Actions reserved to module-auth's own flows, and the purpose each needs. */
+    public const AUTH_ACTIONS = ['auth.sign_in' => 'sign_in', 'auth.recovery_email.set' => 'recovery',
+        'auth.recovery.email' => 'recovery', 'auth.recovery.complete' => 'recovery'];
+    public const LIMIT_WINDOWS = ['per_target_hour' => 3600, 'per_target_day' => 86400, 'per_ip_minute' => 60,
+        'per_scope_minute' => 60, 'global_minute' => 60];
+    public const CODE_POLICY_BOUNDS = ['code_length' => [4, 10], 'code_ttl_seconds' => [60, 600], 'max_attempts' => [1, 5],
+        'failed_block_seconds' => [60, 86400], 'lock_after_failed_challenges' => [1, 20], 'lock_window_seconds' => [60, 86400],
+        'lock_seconds' => [60, 86400], 'grant_ttl_seconds' => [30, 600], 'access_ttl_seconds' => [60, 900],
+        'suspicious_lock_seconds' => [60, 86400], 'retired_phone_block_seconds' => [86400, 31536000],
+        'recovery_deadline_seconds' => [3600, 604800]];
+
+    /** module-auth's Hub keys, one per use: HKDF-SHA256 of the master key, empty salt, 32 raw bytes. */
+    public static function key(#[\SensitiveParameter] string $master, string $use): string
+    {
+        if (!\in_array($use, self::KEY_USES, true)) {
+            throw ContractViolation::validation("Unknown key use {$use}.");
+        }
+
+        return hash_hkdf('sha256', $master, 32, "silokit.auth.{$use}.v1", '');
+    }
+
+    /** `hmac-sha256:` of `<kind>:<value>`; phones and emails normalised as module-communications does. */
+    public static function fingerprint(#[\SensitiveParameter] string $key, string $kind, #[\SensitiveParameter] string $value): string
+    {
+        $value = match ($kind) {
+            'phone' => Recipient::of('sms', $value)->value(),
+            'email' => Recipient::of('email', $value)->value(),
+            'device' => \strlen($value) >= 8 && \strlen($value) <= 256 ? $value
+                : throw ContractViolation::validation('A device identifier is 8–256 bytes.'),
+            default => throw ContractViolation::validation("Unknown fingerprint kind {$kind}."),
+        };
+
+        return self::tag($key, "{$kind}:{$value}");
+    }
+
+    public static function codeHash(#[\SensitiveParameter] string $key, string $challengeId, #[\SensitiveParameter] string $code): string
+    {
+        return self::tag($key, "{$challengeId}:{$code}");
+    }
+
+    public static function tokenHash(#[\SensitiveParameter] string $key, #[\SensitiveParameter] string $token): string
+    {
+        return self::tag($key, $token);
+    }
+
+    /**
+     * A uniform code from CSPRNG bytes by rejection sampling over big-endian words (32-bit; 64-bit for 10
+     * digits). Null when every word was rejected: draw more bytes.
+     */
+    public static function codeFromBytes(#[\SensitiveParameter] string $random, int $length): ?string
+    {
+        if ($length < 4 || $length > 10) {
+            throw ContractViolation::validation('A code has 4–10 digits.');
+        }
+        $modulus = 10 ** $length;
+        $size = $length > 9 ? 8 : 4;
+        // Words are unsigned, and a 64-bit one does not fit a PHP int: divide exactly in base 2^16 instead.
+        $limit = self::divide($size === 4 ? [1, 0, 0] : [1, 0, 0, 0, 0], $modulus)[0]; // floor(2^(8*size) / modulus)
+        for ($i = 0; $i + $size <= \strlen($random); $i += $size) {
+            [$q, $r] = self::divide(array_values(unpack('n*', substr($random, $i, $size))), $modulus);
+            if ($q < $limit) { // the word is below the largest whole multiple of the modulus
+                return str_pad((string) $r, $length, '0', STR_PAD_LEFT);
+            }
+        }
+
+        return null;
+    }
+
+    /** @param array<string, mixed> $binding contracts authentication/binding */
+    public static function checkBinding(string $purpose, array $binding): void
+    {
+        if (preg_match(self::PURPOSE, $purpose) !== 1) {
+            throw ContractViolation::validation('Unknown challenge purpose.');
+        }
+        $action = $binding['action'] ?? null;
+        if (!\is_string($action) || preg_match(self::ACTION, $action) !== 1) {
+            throw ContractViolation::validation('A binding names its action.');
+        }
+        if (str_starts_with($action, 'auth.') && (self::AUTH_ACTIONS[$action] ?? null) !== $purpose) {
+            throw ContractViolation::validation('Actions auth.* are reserved to module-auth with their own purpose.');
+        }
+        if ($purpose === 'sign_in' && ($action !== 'auth.sign_in' || !isset($binding['channel'], $binding['audience']))) {
+            throw ContractViolation::validation('A sign-in binding is auth.sign_in with its channel and audience.');
+        }
+        if (str_starts_with($action, 'auth.recovery.') && !isset($binding['resource_ref'])) {
+            throw ContractViolation::validation('A recovery step names its recovery.');
+        }
+    }
+
+    /** @param array<string, mixed> $binding */
+    public static function bindingDigest(string $purpose, array $binding): string
+    {
+        self::checkBinding($purpose, $binding);
+
+        return CanonicalJson::digest(['purpose' => $purpose, 'binding' => $binding]);
+    }
+
+    /** Which target and delivery each purpose takes (rule authentication.challenge-targets). */
+    public static function checkTarget(string $purpose, string $target, string $delivery, ?string $recoveryStatus = null): void
+    {
+        $ok = match (true) {
+            $purpose === 'sign_in' => $target === 'phone' && $delivery === 'sms',
+            \in_array($purpose, ['step_up', 'new_device'], true) => $target === 'session_id' && $delivery === 'sms',
+            $purpose === 'guardian_consent' => $target === 'person_id' && $delivery === 'sms',
+            $purpose === 'recovery' && $target === 'recovery_id' => $delivery === (['awaiting_email' => 'email', 'ready' => 'sms'][$recoveryStatus]
+                ?? throw new SiloKitException(ErrorCode::InvalidTransition, 'This recovery takes no code now.')),
+            $purpose === 'recovery' => $target === 'email' && $delivery === 'email',
+            default => \in_array($target, ['session_id', 'person_id'], true) && $delivery === 'sms',
+        };
+        if (!$ok) {
+            throw ContractViolation::validation("A {$purpose} challenge does not go to a {$target} by {$delivery}.");
+        }
+    }
+
+    /**
+     * @param array{status: string, attempts_left: int, expires_at: string} $challenge
+     * @return array{status: string, attempts_left: int}
+     */
+    public static function afterAttempt(array $challenge, bool $correct, Timestamp $now): array
+    {
+        if ($challenge['status'] !== 'issued') {
+            throw new SiloKitException(ErrorCode::InvalidTransition, 'This challenge is over.');
+        }
+        $left = $challenge['attempts_left'];
+        if ($now->value >= Timestamp::parse($challenge['expires_at'])->value) {
+            return ['status' => 'expired', 'attempts_left' => $left];
+        }
+        if ($correct) {
+            return ['status' => 'verified', 'attempts_left' => $left];
+        }
+
+        return ['status' => --$left === 0 ? 'failed' : 'issued', 'attempts_left' => $left];
+    }
+
+    /**
+     * @param list<string> $failures when each failed challenge for one target ended
+     * @param array<string, mixed> $policy contracts authentication/code-policy
+     * @return array{state: 'open'|'blocked'|'locked', until: ?string}
+     */
+    public static function targetState(array $failures, Timestamp $now, array $policy): array
+    {
+        $t = $now->value->getTimestamp();
+        $times = array_map(static fn (string $f): int => Timestamp::parse($f)->value->getTimestamp(), $failures);
+        sort($times);
+        $recent = array_values(array_filter($times, static fn (int $f): bool => $t - $f < $policy['lock_window_seconds']));
+        if (\count($recent) >= $policy['lock_after_failed_challenges']) {
+            $until = end($recent) + $policy['lock_seconds'];
+            if ($until > $t) {
+                return ['state' => 'locked', 'until' => self::iso($until)];
+            }
+        }
+        if ($times !== []) {
+            $until = end($times) + $policy['failed_block_seconds'];
+            if ($until > $t) {
+                return ['state' => 'blocked', 'until' => self::iso($until)];
+            }
+        }
+
+        return ['state' => 'open', 'until' => null];
+    }
+
+    /** @param list<string> $admittedAt */
+    public static function windowAdmits(array $admittedAt, Timestamp $now, int $windowSeconds, int $limit): bool
+    {
+        $t = $now->value->getTimestamp();
+        $n = 0;
+        foreach ($admittedAt as $a) {
+            $age = $t - Timestamp::parse($a)->value->getTimestamp();
+            $n += (int) ($age >= 0 && $age < $windowSeconds);
+        }
+
+        return $n < $limit;
+    }
+
+    /** @param array<string, mixed> $policy */
+    public static function checkCodePolicy(array $policy): void
+    {
+        $expected = [...array_keys(self::CODE_POLICY_BOUNDS), 'new_device_mode'];
+        if (array_diff($expected, array_keys($policy)) !== [] || array_diff(array_keys($policy), $expected) !== []) {
+            throw ContractViolation::validation('A code policy names every value and no other.');
+        }
+        foreach (self::CODE_POLICY_BOUNDS as $name => [$lo, $hi]) {
+            if (!\is_int($policy[$name]) || $policy[$name] < $lo || $policy[$name] > $hi) {
+                throw ContractViolation::validation("auth.{$name} is an integer from {$lo} to {$hi}.");
+            }
+        }
+        if (!\in_array($policy['new_device_mode'], ['notify', 'hold'], true)) {
+            throw ContractViolation::validation('auth.new_device_mode is notify or hold.');
+        }
+    }
+
+    /**
+     * Every refusal is UNAUTHENTICATED, alike, so a caller learns nothing about why.
+     *
+     * @param array{purpose: string, binding_digest: string, expires_at: string, consumed: bool} $grant the stored record
+     * @param array<string, mixed> $binding
+     */
+    public static function checkGrant(array $grant, string $purpose, array $binding, Timestamp $now): void
+    {
+        $digest = null;
+        try {
+            $digest = self::bindingDigest($purpose, $binding);
+        } catch (ContractViolation) {
+        }
+        if ($grant['consumed'] || $now->value >= Timestamp::parse($grant['expires_at'])->value || $grant['purpose'] !== $purpose
+            || $digest === null || !hash_equals($grant['binding_digest'], $digest)) {
+            throw new SiloKitException(ErrorCode::Unauthenticated, 'This grant does not authorise this action.');
+        }
+    }
+
+    /** @param array<string, mixed> $claims contracts authentication/access-claims */
+    public static function accessToken(#[\SensitiveParameter] string $key, string $kid, array $claims): string
+    {
+        $head = self::b64(CanonicalJson::encode(['alg' => 'HS256', 'kid' => $kid, 'typ' => 'JWT']));
+        $body = self::b64(CanonicalJson::encode($claims));
+
+        return "{$head}.{$body}." . self::b64(hash_hmac('sha256', "{$head}.{$body}", $key, true));
+    }
+
+    /**
+     * @return array<string, mixed> the claims
+     * @throws SiloKitException UNAUTHENTICATED
+     */
+    public static function verifyAccess(#[\SensitiveParameter] string $key, #[\SensitiveParameter] string $token, string $audience, int $now): array
+    {
+        $refuse = static fn (): SiloKitException => new SiloKitException(ErrorCode::Unauthenticated, 'The access token is not valid here.');
+        $parts = explode('.', $token);
+        if (\count($parts) !== 3) {
+            throw $refuse();
+        }
+        [$head, $body, $sig] = $parts;
+        $given = self::unb64($sig);
+        if ($given === null || !hash_equals(hash_hmac('sha256', "{$head}.{$body}", $key, true), $given)) {
+            throw $refuse();
+        }
+        try {
+            $header = json_decode((string) self::unb64($head), true, 8, JSON_THROW_ON_ERROR);
+            $claims = json_decode((string) self::unb64($body), true, 8, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw $refuse();
+        }
+        if (!\is_array($header) || !\is_array($claims) || ($header['alg'] ?? null) !== 'HS256' || ($claims['iss'] ?? null) !== 'silokit'
+            || ($claims['aud'] ?? null) !== $audience || !\is_int($claims['exp'] ?? null) || $now >= $claims['exp']
+            || ($claims['sst'] ?? null) !== 'active') {
+            throw $refuse();
+        }
+
+        return $claims;
+    }
+
+    /** 'rotate' or 'reuse' (revoke the family). */
+    public static function refreshOutcome(string $sessionStatus, int $current, int $presented, Timestamp $now, Timestamp $expiresAt): string
+    {
+        if (!\in_array($sessionStatus, ['active', 'pending_confirmation'], true) || $now->value >= $expiresAt->value || $presented > $current) {
+            throw new SiloKitException(ErrorCode::Unauthenticated, 'This refresh token is not valid.');
+        }
+
+        return $presented === $current ? 'rotate' : 'reuse';
+    }
+
+    /** @param list<string> $recentCountries */
+    public static function suspicious(?string $deviceStatus, ?string $ipCountry, array $recentCountries): bool
+    {
+        return $deviceStatus !== 'trusted' && $ipCountry !== null && $ipCountry !== '' && $recentCountries !== []
+            && !\in_array($ipCountry, $recentCountries, true);
+    }
+
+    /** @return array{outcome: 'blocked'}|array{outcome: 'started', status: string, device_status: string, alert: bool} */
+    public static function sessionStart(string $mode, ?string $deviceStatus, bool $hasOtherTrustedDevice, bool $suspicious): array
+    {
+        if ($deviceStatus === 'disowned' || $suspicious) {
+            return ['outcome' => 'blocked'];
+        }
+        if ($deviceStatus === 'trusted' || !$hasOtherTrustedDevice) {
+            return ['outcome' => 'started', 'status' => 'active', 'device_status' => 'trusted', 'alert' => false];
+        }
+
+        return ['outcome' => 'started', 'status' => $mode === 'notify' ? 'active' : 'pending_confirmation', 'device_status' => 'pending', 'alert' => true];
+    }
+
+    /**
+     * @param array{session_id: string, person_id: string, status: string, device_status: string} $answering
+     * @param array{session_id: string, person_id: string, status: string, device_status: string} $target
+     */
+    public static function checkAnswer(array $answering, array $target): void
+    {
+        if ($answering['session_id'] === $target['session_id'] || $answering['person_id'] !== $target['person_id']
+            || $answering['status'] !== 'active' || $answering['device_status'] !== 'trusted'
+            || !\in_array($target['status'], ['active', 'pending_confirmation'], true) || $target['device_status'] !== 'pending') {
+            throw new SiloKitException(ErrorCode::PolicyDenied, 'Only another trusted session of the same person can answer.');
+        }
+    }
+
+    /** @param array{status: string, requested_by: string, deadline: string} $recovery */
+    public static function checkDecision(array $recovery, string $decidedBy, Timestamp $now): void
+    {
+        if ($recovery['status'] !== 'awaiting_approval') {
+            throw new SiloKitException(ErrorCode::InvalidTransition, 'This recovery is not awaiting approval.');
+        }
+        if ($decidedBy === $recovery['requested_by']) {
+            throw new SiloKitException(ErrorCode::PolicyDenied, 'The attester cannot decide their own recovery.');
+        }
+        if ($now->value >= Timestamp::parse($recovery['deadline'])->value) {
+            throw new SiloKitException(ErrorCode::InvalidTransition, 'The recovery passed its deadline.');
+        }
+    }
+
+    public static function phoneAuthRef(string $subject): AuthRef
+    {
+        if (preg_match(self::SUBJECT, $subject) !== 1) {
+            throw ContractViolation::validation('A phone subject is aus_<ULID>, never a phone number.');
+        }
+
+        return AuthRef::of(self::PHONE_PROVIDER, $subject);
+    }
+
+    private static function tag(string $key, string $message): string
+    {
+        return 'hmac-sha256:' . hash_hmac('sha256', $message, $key);
+    }
+
+    private static function iso(int $unix): string
+    {
+        return Timestamp::fromDateTime(new \DateTimeImmutable("@{$unix}"))->toString();
+    }
+
+    private static function b64(string $bytes): string
+    {
+        return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+    }
+
+    private static function unb64(string $text): ?string
+    {
+        if (preg_match('/^[A-Za-z0-9_-]*$/D', $text) !== 1) {
+            return null;
+        }
+        $out = base64_decode(strtr($text, '-_', '+/') . str_repeat('=', (4 - \strlen($text) % 4) % 4), true);
+
+        return $out === false ? null : $out;
+    }
+
+    /**
+     * Long division of a big-endian base-2^16 number by $m (< 2^35): [quotient, remainder]. Every
+     * intermediate stays below 2^51.
+     *
+     * @param list<int> $digits
+     * @return array{int, int}
+     */
+    private static function divide(array $digits, int $m): array
+    {
+        $q = 0;
+        $r = 0;
+        foreach ($digits as $d) {
+            $cur = $r * 65536 + $d;
+            $q = $q * 65536 + intdiv($cur, $m);
+            $r = $cur % $m;
+        }
+
+        return [$q, $r];
+    }
+}
