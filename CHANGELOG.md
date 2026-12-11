@@ -2,6 +2,11 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Modules reach the PERSON directory and other modules (D52).** `HubServices::persons()` (the Hub
+  PERSON directory, Policy-checked) and `HubServices::extension($name)` (another booted module's extension,
+  or null). module-auth uses them to create the PERSON on a first sign-in and to queue codes through
+  module-communications.
+
 - **Phone sign-in** (D52, amendment v12.1.19). Contracts pinned at `29483fd` (authentication 0.1.0). New
   `Authentication\PhoneAuthentication` (module-auth implements it: challenges, grants, sessions, devices,
   recovery, access-token verification) and `AuthenticationRules` (rules authentication.*: Hub keys,
