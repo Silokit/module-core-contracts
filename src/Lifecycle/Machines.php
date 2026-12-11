@@ -171,13 +171,13 @@ final class Machines
                     ['verified', 'recorded_no_effect', 'stale_or_informational', 'contract-author'],
                     ['quarantined', 'received', 'operator_reprocess', 'contract-author', ['policy_allow', 'all_checks_rerun']],
                 ]),
-            'challenge' => self::m('challenge', '0.1.0', 'issued', ['verified', 'failed', 'expired'],
+            'challenge' => self::m('challenge', '0.2.0', 'issued', ['verified', 'failed', 'expired'],
                 ['issued', 'verified', 'failed', 'expired'], [
                     ['issued', 'verified', 'verify', 'contract-author', ['code_matches', 'not_expired']],
                     ['issued', 'failed', 'verify', 'contract-author', ['code_wrong', 'no_attempts_left']],
                     ['issued', 'expired', 'expire', 'contract-author', ['past_expires_at']],
                 ]),
-            'session' => self::m('session', '0.1.0', 'pending_confirmation', ['revoked', 'expired'],
+            'session' => self::m('session', '0.2.0', 'pending_confirmation', ['revoked', 'expired'],
                 ['pending_confirmation', 'active', 'revoked', 'expired'], [
                     ['pending_confirmation', 'active', 'answered_yes', 'contract-author', ['answered_from_trusted_session']],
                     ['pending_confirmation', 'active', 'start', 'contract-author', ['device_trusted_or_mode_notify']],
@@ -186,7 +186,7 @@ final class Machines
                     ['active', 'revoked', 'revoke', 'contract-author'],
                     ['active', 'expired', 'expire', 'contract-author', ['past_expires_at']],
                 ]),
-            'account-recovery' => self::m('account-recovery', '0.1.0', 'requested', ['completed', 'rejected', 'expired'],
+            'account-recovery' => self::m('account-recovery', '0.2.0', 'requested', ['completed', 'rejected', 'expired'],
                 ['requested', 'awaiting_email', 'awaiting_proof', 'awaiting_approval', 'ready', 'completed', 'rejected', 'expired'], [
                     ['requested', 'awaiting_email', 'start_self_service', 'contract-author', ['recovery_email_matches']],
                     ['requested', 'awaiting_approval', 'start_attested', 'contract-author', ['requester_holds_attester_role', 'evidence_present']],

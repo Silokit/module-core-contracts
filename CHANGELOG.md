@@ -2,6 +2,13 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Recovery email read, replace, remove (D54).** Contracts pinned at `1a1a15e` (`authentication` 0.2.0).
+  `PhoneAuthentication::recoveryEmail()` and `removeRecoveryEmail()`; `setRecoveryEmail()` takes an optional
+  step-up grant. `AuthenticationRules::recoveryEmailChange()` (rule authentication.recovery-email-change);
+  `AUTH_ACTIONS` maps an action to the purposes it may use (`auth.recovery_email.remove` for `step_up`).
+  Lifecycles `challenge`, `session`, `account-recovery` follow their domain to 0.2.0. *Migration:*
+  implementers of `PhoneAuthentication` add the two methods.
+
 - **`PersonDirectory::get($caller, $personId)`** binds the contracts operation `getPerson`
   (`GET /persons/{person_id}`; Policy READ on person). *Migration:* implementers add it (Core does).
 

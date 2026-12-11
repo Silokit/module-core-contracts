@@ -84,8 +84,30 @@ interface PhoneAuthentication
     /** @return list<array<string, mixed>> contracts authentication/device */
     public function devices(SiloContext $caller, Id $personId): array;
 
-    /** @return array<string, mixed> contracts authentication/recovery-email */
-    public function setRecoveryEmail(SiloContext $caller, #[\SensitiveParameter] string $grant, string $sessionId): array;
+    /**
+     * Sets the recovery email from a `recovery` grant for it. Replacing an existing one also needs
+     * $stepUpGrant, a `step_up` grant with the same binding, and tells the old email (D54).
+     *
+     * @return array<string, mixed> contracts authentication/recovery-email
+     */
+    public function setRecoveryEmail(SiloContext $caller, #[\SensitiveParameter] string $grant, string $sessionId,
+        #[\SensitiveParameter] ?string $stepUpGrant = null): array;
+
+    /**
+     * The PERSON's recovery email, masked (operation getRecoveryEmail; Policy READ on auth_recovery_email).
+     *
+     * @return array<string, mixed> contracts authentication/recovery-email
+     * @throws \SiloKit\Contracts\Error\SiloKitException RESOURCE_NOT_FOUND when none is set
+     */
+    public function recoveryEmail(SiloContext $caller, Id $personId): array;
+
+    /**
+     * Removes the recovery email with a `step_up` grant bound {action: auth.recovery_email.remove, session_id};
+     * tells the email, then deletes it (operation removeRecoveryEmail, D54).
+     *
+     * @return array{removed_at: string} contracts authentication/recovery-email-removed
+     */
+    public function removeRecoveryEmail(SiloContext $caller, #[\SensitiveParameter] string $grant, string $sessionId): array;
 
     /**
      * @param array<string, mixed> $request contracts authentication/recovery-request

@@ -148,6 +148,14 @@ final class AuthenticationVectorsTest extends ContractsTestCase
         foreach (self::$v['recovery_decisions'] as $c) {
             self::assertSame($c['error'] ?? null, self::error(fn () => A::checkDecision($c['recovery'], $c['decided_by'], self::ts($c['now']))), $c['name']);
         }
+        foreach (self::$v['recovery_email_changes'] as $c) {
+            $stepUp = $c['step_up'] === null ? null : $c['step_up'] === 'valid';
+            $run = fn () => A::recoveryEmailChange($c['operation'], $c['has_email'], $stepUp);
+            self::assertSame($c['error'] ?? null, self::error($run), $c['name']);
+            if (!isset($c['error'])) {
+                self::assertSame($c['result'], $run(), $c['name']);
+            }
+        }
         foreach (self::$v['auth_refs'] as $c) {
             $e = self::error(fn () => A::phoneAuthRef($c['subject']));
             self::assertSame($c['error'] ?? null, $e, $c['name']);

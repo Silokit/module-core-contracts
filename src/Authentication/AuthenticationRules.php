@@ -28,8 +28,8 @@ final class AuthenticationRules
     private const ACTION = '/^[a-z][a-z0-9_]{0,31}(\.[a-z][a-z0-9_]{0,47}){1,3}$/D';
     public const KEY_USES = ['fingerprint', 'code', 'token', 'access', 'seal'];
     /** Actions reserved to module-auth's own flows, and the purpose each needs. */
-    public const AUTH_ACTIONS = ['auth.sign_in' => 'sign_in', 'auth.recovery_email.set' => 'recovery',
-        'auth.recovery.email' => 'recovery', 'auth.recovery.complete' => 'recovery'];
+    public const AUTH_ACTIONS = ['auth.sign_in' => ['sign_in'], 'auth.recovery_email.set' => ['recovery', 'step_up'],
+        'auth.recovery_email.remove' => ['step_up'], 'auth.recovery.email' => ['recovery'], 'auth.recovery.complete' => ['recovery']];
     public const LIMIT_WINDOWS = ['per_target_hour' => 3600, 'per_target_day' => 86400, 'per_ip_minute' => 60,
         'per_scope_minute' => 60, 'global_minute' => 60];
     public const CODE_POLICY_BOUNDS = ['code_length' => [4, 10], 'code_ttl_seconds' => [60, 600], 'max_attempts' => [1, 5],
@@ -105,7 +105,7 @@ final class AuthenticationRules
         if (!\is_string($action) || preg_match(self::ACTION, $action) !== 1) {
             throw ContractViolation::validation('A binding names its action.');
         }
-        if (str_starts_with($action, 'auth.') && (self::AUTH_ACTIONS[$action] ?? null) !== $purpose) {
+        if (str_starts_with($action, 'auth.') && !\in_array($purpose, self::AUTH_ACTIONS[$action] ?? [], true)) {
             throw ContractViolation::validation('Actions auth.* are reserved to module-auth with their own purpose.');
         }
         if ($purpose === 'sign_in' && ($action !== 'auth.sign_in' || !isset($binding['channel'], $binding['audience']))) {
@@ -318,6 +318,32 @@ final class AuthenticationRules
             || !\in_array($target['status'], ['active', 'pending_confirmation'], true) || $target['device_status'] !== 'pending') {
             throw new SiloKitException(ErrorCode::PolicyDenied, 'Only another trusted session of the same person can answer.');
         }
+    }
+
+    /**
+     * Rule authentication.recovery-email-change (D54): whether setting or removing a recovery email may go
+     * ahead. $stepUp is null when no step_up grant came, else whether it was valid for this action and
+     * session. The grant is judged before whether an email exists.
+     *
+     * @return array{step_up_required: bool, notice_to_old: bool}
+     * @throws SiloKitException UNAUTHENTICATED, RESOURCE_NOT_FOUND
+     */
+    public static function recoveryEmailChange(string $operation, bool $hasEmail, ?bool $stepUp): array
+    {
+        if ($operation !== 'set' && $operation !== 'remove') {
+            throw ContractViolation::validation('A recovery email is set or removed.');
+        }
+        if ($operation === 'set' && !$hasEmail) {
+            return ['step_up_required' => false, 'notice_to_old' => false];
+        }
+        if ($stepUp !== true) {
+            throw new SiloKitException(ErrorCode::Unauthenticated, 'A code to the phone is needed first.');
+        }
+        if (!$hasEmail) {
+            throw new SiloKitException(ErrorCode::ResourceNotFound, 'No recovery email is set.');
+        }
+
+        return ['step_up_required' => true, 'notice_to_old' => true];
     }
 
     /** @param array{status: string, requested_by: string, deadline: string} $recovery */
