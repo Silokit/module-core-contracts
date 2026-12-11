@@ -2,6 +2,11 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Application tables** (D53, amendment v12.1.20). Contracts pinned at `63f3711` (`module` 1.0.0-rc.2).
+  New `Application\ApplicationRules` (rules application.*): application ids, the prefix rules on a
+  migration's text, the tables check after it, and application events, conformance-tested against
+  `conformance/vectors/application.json`. Lifecycle `module-installation` follows its domain to 1.0.0-rc.2.
+
 - **Modules reach the PERSON directory and other modules (D52).** `HubServices::persons()` (the Hub
   PERSON directory, Policy-checked) and `HubServices::extension($name)` (another booted module's extension,
   or null). module-auth uses them to create the PERSON on a first sign-in and to queue codes through

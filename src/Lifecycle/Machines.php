@@ -59,7 +59,7 @@ final class Machines
                     ['needs_reconciliation', 'completed', 'reconciled', 'contract-author'],
                     ['needs_reconciliation', 'failed_final', 'reconciled', 'contract-author', ['proven_no_effect']],
                 ]),
-            'module-installation' => self::m('module-installation', '1.0.0-rc.1', 'requested', ['rejected'],
+            'module-installation' => self::m('module-installation', '1.0.0-rc.2', 'requested', ['rejected'],
                 ['requested', 'validating', 'rejected', 'installed', 'enabled', 'disabled'], [
                     ['requested', 'validating', 'validate', 'contract-author', ['policy_allow']],
                     ['validating', 'rejected', 'validation_failed', 'contract-author'],
