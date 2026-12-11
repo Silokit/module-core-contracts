@@ -72,6 +72,25 @@ final class VectorsConformanceTest extends ContractsTestCase
         }
     }
 
+    public function testAtomicIdempotencyVectors(): void
+    {
+        foreach (self::json('conformance/vectors/idempotency.json')['atomic_cases'] as $case) {
+            $existing = $case['existing'];
+            try {
+                $r = IdempotencyRule::atomicAttempt(
+                    $existing === null ? null : IdempotencyStatus::from($existing['status']),
+                    $existing['request_hash'] ?? null,
+                    $case['incoming_hash'],
+                    $case['work_succeeds'],
+                );
+                $got = ['outcome' => $r['outcome']->value, 'work_runs' => $r['work_runs'], 'record_after' => $r['record_after']?->value];
+            } catch (SiloKitException $e) {
+                $got = ['outcome' => $e->errorCode->value, 'work_runs' => false, 'record_after' => $existing['status'] ?? null];
+            }
+            self::assertSame(['outcome' => $case['outcome'], 'work_runs' => $case['work_runs'], 'record_after' => $case['record_after']], $got, $case['name']);
+        }
+    }
+
     public function testLedgerBalanceVectors(): void
     {
         $vectors = self::json('conformance/vectors/ledger-balance.json');

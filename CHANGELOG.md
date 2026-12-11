@@ -2,6 +2,12 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Idempotency inside a unit of work (D55, amendment v12.1.22).** Contracts pinned at `5c3f2db`.
+  `SiloWork::runIdempotent($context, $operation, $key, $request, $work)`: the idempotency record is claimed,
+  the work run and its result stored in one transaction. `IdempotencyRule::atomicAttempt()` (reference
+  `atomic_attempt`), conformance-tested against `idempotency.json` `atomic_cases`. *Migration:* implementers of
+  `SiloWork` add the method (Core does).
+
 - **Recovery email read, replace, remove (D54).** Contracts pinned at `1a1a15e` (`authentication` 0.2.0).
   `PhoneAuthentication::recoveryEmail()` and `removeRecoveryEmail()`; `setRecoveryEmail()` takes an optional
   step-up grant. `AuthenticationRules::recoveryEmailChange()` (rule authentication.recovery-email-change);
