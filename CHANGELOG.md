@@ -2,6 +2,9 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **`PersonDirectory::get($caller, $personId)`** binds the contracts operation `getPerson`
+  (`GET /persons/{person_id}`; Policy READ on person). *Migration:* implementers add it (Core does).
+
 - **Application tables** (D53, amendment v12.1.20). Contracts pinned at `63f3711` (`module` 1.0.0-rc.2).
   New `Application\ApplicationRules` (rules application.*): application ids, the prefix rules on a
   migration's text, the tables check after it, and application events, conformance-tested against

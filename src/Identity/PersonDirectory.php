@@ -10,7 +10,7 @@ use SiloKit\Contracts\Idempotency\IdempotencyKey;
 
 /**
  * The Hub's PERSON and PERSONA registry as applications and framework integrations reach it (adoption
- * track D38 T1.2; contracts `docs/framework-integration.md` §1; operations findPersonByAuthRef,
+ * track D38 T1.2; contracts `docs/framework-integration.md` §1; operations findPersonByAuthRef, getPerson,
  * createPerson, linkAuthRef, createPersona, listPersonas, orderPersonErasure). Core implements it.
  *
  * The caller is the application's integration **service principal**, never the user being signed in,
@@ -29,6 +29,13 @@ interface PersonDirectory
      * @throws \SiloKit\Contracts\Error\SiloKitException RESOURCE_NOT_FOUND when no PERSON has it, POLICY_DENIED
      */
     public function findByAuthRef(AuthenticatedRequest $caller, AuthRef $ref): array;
+
+    /**
+     * The PERSON by id (operation getPerson): Policy READ on person.
+     *
+     * @throws \SiloKit\Contracts\Error\SiloKitException RESOURCE_NOT_FOUND, POLICY_DENIED
+     */
+    public function get(AuthenticatedRequest $caller, Id $personId): array;
 
     /** @throws \SiloKit\Contracts\Error\SiloKitException VALIDATION_FAILED when $ref belongs to another PERSON (rule identity.auth-ref-unique) */
     public function create(AuthenticatedRequest $caller, string $displayName, AuthRef $ref, IdempotencyKey $key): array;
