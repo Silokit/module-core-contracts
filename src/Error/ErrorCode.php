@@ -39,6 +39,9 @@ enum ErrorCode: string
     case WebhookRejected = 'WEBHOOK_REJECTED';
     case StorageUnavailable = 'STORAGE_UNAVAILABLE';
     case RateLimited = 'RATE_LIMITED';
+    case SplitNotSupported = 'SPLIT_NOT_SUPPORTED';
+    case PayeeAccountRequired = 'PAYEE_ACCOUNT_REQUIRED';
+    case ReceivableOverdue = 'RECEIVABLE_OVERDUE';
     case InternalError = 'INTERNAL_ERROR';
 
     public function httpStatus(): int
@@ -50,9 +53,9 @@ enum ErrorCode: string
             self::RealMoneyBlocked, self::ModuleUntrusted => 403,
             self::ResourceNotFound => 404,
             self::IdempotencyConflict, self::IdempotencyInProgress, self::InvalidTransition,
-            self::ConcurrencyConflict, self::ProviderOutcomeUnknown => 409,
+            self::ConcurrencyConflict, self::ProviderOutcomeUnknown, self::ReceivableOverdue => 409,
             self::InsufficientFunds, self::CurrencyMismatch, self::LedgerUnbalanced,
-            self::EvidenceInsufficient, self::ModuleIncompatible => 422,
+            self::EvidenceInsufficient, self::ModuleIncompatible, self::SplitNotSupported, self::PayeeAccountRequired => 422,
             self::Frozen => 423,
             self::RateLimited => 429,
             self::SiloContextUnverified, self::InternalError => 500,

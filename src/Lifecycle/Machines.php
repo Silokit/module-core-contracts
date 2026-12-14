@@ -26,7 +26,7 @@ final class Machines
     {
         $all = [];
         foreach (['silo', 'idempotency-record', 'module-installation', 'outbox-message', 'freeze', 'order', 'escrow',
-            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object', 'message',
+            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object', 'message', 'split-share',
             'challenge', 'session', 'account-recovery'] as $name) {
             $all[$name] = self::get($name);
         }
@@ -118,7 +118,7 @@ final class Machines
                 ['open', 'withdrawn', 'withdraw', 'amended:F9'],
                 ['under_resolution', 'withdrawn', 'withdraw', 'amended:F9'],
             ]),
-            'payment-intent' => self::m('payment-intent', '0.2.0', 'created', ['verified', 'failed', 'cancelled', 'expired'],
+            'payment-intent' => self::m('payment-intent', '0.3.0', 'created', ['verified', 'failed', 'cancelled', 'expired'],
                 ['created', 'pending', 'cancelled', 'expired', 'verified', 'failed', 'unknown'], [
                     ['created', 'pending', 'submitted', 'contract-author'],
                     ['created', 'cancelled', 'cancel', 'contract-author', self::NO_FUNDS],
@@ -144,6 +144,20 @@ final class Machines
                     ['proposed', 'rejected', 'reject', 'contract-author'],
                     ['active', 'superseded', 'supersede', 'contract-author', ['replacement_activated_in_same_transaction']],
                 ]),
+            // D56: a payee's share of a split collection, the payee's money at the provider.
+            'split-share' => self::m('split-share', '0.3.0', 'pending', ['settled', 'reversed', 'cancelled'],
+                ['pending', 'held', 'releasing', 'settling', 'settled', 'reversing', 'reversed', 'cancelled'], [
+                    ['pending', 'held', 'collected', 'approved', ['share_has_hold', 'provider_holds_and_releases_by_api']],
+                    ['pending', 'settling', 'collected', 'approved', ['share_without_hold_or_provider_cannot_hold']],
+                    ['pending', 'cancelled', 'intent_failed_cancelled_or_expired', 'approved'],
+                    ['held', 'releasing', 'release', 'approved', ['operator_policy_release', 'no_freeze_on_payee']],
+                    ['releasing', 'settling', 'release_accepted', 'approved'],
+                    ['releasing', 'held', 'release_refused', 'approved', ['definite_refusal']],
+                    ['settling', 'settled', 'paid_out', 'approved'],
+                    ['held', 'reversing', 'refund', 'approved', ['operator_policy_refund']],
+                    ['reversing', 'reversed', 'refund_succeeded', 'approved'],
+                    ['reversing', 'held', 'refund_failed', 'approved', ['definite_failure']],
+                ]),
             'storage-object' => self::m('storage-object', '0.1.0', 'stored', ['deleted'], ['stored', 'deleting', 'deleted'], [
                 ['stored', 'deleting', 'delete', 'contract-author', ['not_retained']],
                 ['deleting', 'deleted', 'content_removed', 'contract-author', ['provider_confirmed_removal']],
@@ -162,7 +176,7 @@ final class Machines
                     ['retrying', 'expired', 'expire', 'contract-author'],
                     ['retrying', 'dropped', 'drop', 'contract-author'],
                 ]),
-            'webhook-event' => self::m('webhook-event', '0.2.0', 'received', ['applied', 'duplicate_ignored', 'recorded_no_effect'],
+            'webhook-event' => self::m('webhook-event', '0.3.0', 'received', ['applied', 'duplicate_ignored', 'recorded_no_effect'],
                 ['received', 'verified', 'quarantined', 'applied', 'duplicate_ignored', 'recorded_no_effect'], [
                     ['received', 'verified', 'all_checks_passed', 'contract-author'],
                     ['received', 'quarantined', 'check_failed', 'contract-author'],
@@ -265,7 +279,7 @@ final class Machines
     /** Refund and payout share one shape: request -> reserve/authorize -> submit -> outcome. */
     private static function moneyOut(string $name, string $held, string $trigger): StateMachine
     {
-        return self::m($name, '0.2.0', 'requested', ['succeeded', 'failed', 'cancelled'],
+        return self::m($name, '0.3.0', 'requested', ['succeeded', 'failed', 'cancelled'],
             ['requested', $held, 'cancelled', 'submitted', 'succeeded', 'failed', 'unknown'], [
                 ['requested', $held, $trigger, 'contract-author', self::MONEY_OUT],
                 ['requested', 'cancelled', 'cancel', 'contract-author'],

@@ -39,6 +39,7 @@ enum IdType: string
     case Order = 'order';
     case PaymentIntent = 'payment-intent';
     case PaymentTransaction = 'payment-transaction';
+    case PayeeAccount = 'payee-account';
     case Payout = 'payout';
     case Persona = 'persona';
     case Person = 'person';
@@ -47,6 +48,7 @@ enum IdType: string
     case ProviderAccount = 'provider-account';
     case ProviderFeePolicy = 'provider-fee-policy';
     case ReadinessReport = 'readiness-report';
+    case Receivable = 'receivable';
     case Reconciliation = 'reconciliation';
     case Recovery = 'recovery';
     case Refund = 'refund';
@@ -54,6 +56,7 @@ enum IdType: string
     case Review = 'review';
     case ServicePrincipal = 'service-principal';
     case SettingVersion = 'setting-version';
+    case SplitShare = 'split-share';
     case StorageObject = 'storage-object';
     case Tombstone = 'tombstone';
     case Wallet = 'wallet';
@@ -69,10 +72,10 @@ enum IdType: string
             self::FeeEntitlement => 'fee_', self::FeeRule => 'fer_', self::Freeze => 'frz_', self::Gig => 'gig_', self::GigApplication => 'gap_',
             self::Journal => 'jnl_', self::Message => 'msg_', self::ModuleInstallation => 'mdi_', self::Operation => 'opr_',
             self::Order => 'ord_', self::PaymentIntent => 'pin_', self::PaymentTransaction => 'ptx_',
-            self::Payout => 'pot_', self::Persona => 'psn_', self::Person => 'per_', self::Policy => 'pol_',
-            self::Product => 'prd_', self::ProviderAccount => 'pac_', self::ProviderFeePolicy => 'pfp_', self::ReadinessReport => 'rdy_', self::Reconciliation => 'rcn_',
+            self::PayeeAccount => 'pya_', self::Payout => 'pot_', self::Persona => 'psn_', self::Person => 'per_', self::Policy => 'pol_',
+            self::Product => 'prd_', self::ProviderAccount => 'pac_', self::ProviderFeePolicy => 'pfp_', self::ReadinessReport => 'rdy_', self::Receivable => 'rcb_', self::Reconciliation => 'rcn_',
             self::Recovery => 'rcv_', self::Refund => 'rfd_', self::Request => 'req_', self::Review => 'rvw_',
-            self::ServicePrincipal => 'spn_', self::SettingVersion => 'stv_', self::StorageObject => 'obj_', self::Tombstone => 'tmb_', self::Wallet => 'wal_',
+            self::ServicePrincipal => 'spn_', self::SettingVersion => 'stv_', self::SplitShare => 'shr_', self::StorageObject => 'obj_', self::Tombstone => 'tmb_', self::Wallet => 'wal_',
             self::WebhookEndpoint => 'whk_',
         };
     }

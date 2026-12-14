@@ -2,6 +2,14 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Collections split at the provider (D56, amendment v12.1.23).** Contracts pinned at `04dcc0f` (`payment`
+  0.3.0, `ledger` 1.0.0-rc.3). Port `Payment\SplitCollections` (payee accounts, split intents for a `ServiceRef`,
+  collection, verification, release, refund with allocation, receivables, payouts blocked when overdue), which
+  module-ecommerce implements. `Payment\SplitRule`: `plan`, `shareInitial`, `netReceivables`, `refund`, `overdue`,
+  conformance-tested against `split.json`. Machine `split-share`; payment machines at 0.3.0. `IdType` gains
+  `PayeeAccount` (`pya_`), `SplitShare` (`shr_`), `Receivable` (`rcb_`); `ErrorCode` gains `SPLIT_NOT_SUPPORTED`,
+  `PAYEE_ACCOUNT_REQUIRED`, `RECEIVABLE_OVERDUE`.
+
 - **Idempotency inside a unit of work (D55, amendment v12.1.22).** Contracts pinned at `5c3f2db`.
   `SiloWork::runIdempotent($context, $operation, $key, $request, $work)`: the idempotency record is claimed,
   the work run and its result stored in one transaction. `IdempotencyRule::atomicAttempt()` (reference
