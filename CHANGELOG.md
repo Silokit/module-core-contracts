@@ -2,6 +2,12 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Supplier payouts by a service principal (D58, amendment v12.1.24).** Contracts pinned at `9bbcbc8`
+  (`payment` 0.4.0). Port `Payment\SupplierPayouts` (`request`, `requestMany`, `send`, `refresh`, `payout`,
+  `forBasis`), which module-ecommerce implements; only the operator service principal drives it (Policy
+  `PAY_SUPPLIER` on `payout`). `Payment\PayoutRule`: `basisAllowed`, `net`, `platformFunds`, conformance-tested
+  against `payout.json`. `ErrorCode` gains `PAYOUT_BASIS_PAID` (409). Payment machines at 0.4.0.
+
 - **Collections split at the provider (D56, amendment v12.1.23).** Contracts pinned at `04dcc0f` (`payment`
   0.3.0, `ledger` 1.0.0-rc.3). Port `Payment\SplitCollections` (payee accounts, split intents for a `ServiceRef`,
   collection, verification, release, refund with allocation, receivables, payouts blocked when overdue), which

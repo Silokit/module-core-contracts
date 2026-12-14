@@ -42,6 +42,7 @@ enum ErrorCode: string
     case SplitNotSupported = 'SPLIT_NOT_SUPPORTED';
     case PayeeAccountRequired = 'PAYEE_ACCOUNT_REQUIRED';
     case ReceivableOverdue = 'RECEIVABLE_OVERDUE';
+    case PayoutBasisPaid = 'PAYOUT_BASIS_PAID';
     case InternalError = 'INTERNAL_ERROR';
 
     public function httpStatus(): int
@@ -53,7 +54,7 @@ enum ErrorCode: string
             self::RealMoneyBlocked, self::ModuleUntrusted => 403,
             self::ResourceNotFound => 404,
             self::IdempotencyConflict, self::IdempotencyInProgress, self::InvalidTransition,
-            self::ConcurrencyConflict, self::ProviderOutcomeUnknown, self::ReceivableOverdue => 409,
+            self::ConcurrencyConflict, self::ProviderOutcomeUnknown, self::ReceivableOverdue, self::PayoutBasisPaid => 409,
             self::InsufficientFunds, self::CurrencyMismatch, self::LedgerUnbalanced,
             self::EvidenceInsufficient, self::ModuleIncompatible, self::SplitNotSupported, self::PayeeAccountRequired => 422,
             self::Frozen => 423,
