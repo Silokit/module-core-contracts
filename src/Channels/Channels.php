@@ -40,12 +40,13 @@ interface Channels
     public function inboundMessage(SiloContext $context, Id $inboundId): array;
 
     /**
-     * The provider webhook (GET handshake or POST), unauthenticated: the connection names its Silo. Verifies
+     * The provider webhook (GET handshake or POST), unauthenticated. The integration resolves the connection's
+     * Silo and calls with that Silo's operator context, as for payment webhooks (spec 3.4.1). Verifies
      * the signature before reading anything, stores each message sealed and once, records delivery failures,
      * and answers. Never runs application code (rule channels.intake). Every refusal is WEBHOOK_REJECTED with
      * no detail.
      */
-    public function receive(Id $connectionId, WebhookRequest $request): WebhookAnswer;
+    public function receive(SiloContext $system, Id $connectionId, WebhookRequest $request): WebhookAnswer;
 
     /**
      * The worker: hands up to $limit due messages of the context Silo to $handler, one per sender at a time

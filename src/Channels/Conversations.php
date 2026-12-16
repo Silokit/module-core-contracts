@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SiloKit\Contracts\Channels;
 
+use SiloKit\Contracts\Communications\Recipient;
 use SiloKit\Contracts\Context\SiloContext;
 use SiloKit\Contracts\Identifier\Id;
 
@@ -13,8 +14,8 @@ use SiloKit\Contracts\Identifier\Id;
  */
 interface Conversations
 {
-    /** The last inbound time from this recipient fingerprint on the connection, or null (contracts channels/window). */
-    public function lastInboundAt(SiloContext $context, Id $connectionId, string $senderFingerprint): ?string;
+    /** The last inbound time from this WhatsApp recipient on the connection, or null (contracts channels/window). */
+    public function lastInboundAt(SiloContext $context, Id $connectionId, Recipient $recipient): ?string;
 
     /** @return list<array{name: string, language: string, category: string, parameter_count: int, provider_template_ref: ?string}> */
     public function templates(SiloContext $context, Id $connectionId): array;
