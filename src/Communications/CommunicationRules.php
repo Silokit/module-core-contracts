@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SiloKit\Contracts\Communications;
 
 use SiloKit\Contracts\Error\ContractViolation;
+use SiloKit\Contracts\Error\ErrorCode;
+use SiloKit\Contracts\Error\SiloKitException;
 use SiloKit\Contracts\Identifier\SiloId;
 use SiloKit\Contracts\Json\CanonicalJson;
 
@@ -36,6 +38,24 @@ final class CommunicationRules
     }
 
     /** Rule communications.cap: whether one more message may go to a recipient today. */
+    /**
+     * Rule communications.person (D62): a PERSON named as a recipient is reached at their active bound phone, from a
+     * Silo where they hold a PERSONA or, for WhatsApp, on a connection they have written to. One code for every
+     * refusal, so the answer says nothing about the PERSON.
+     *
+     * @throws SiloKitException RECIPIENT_UNAVAILABLE
+     * @throws ContractViolation VALIDATION_FAILED for email
+     */
+    public static function assertPersonReachable(string $channel, bool $boundPhone, bool $holdsPersona, bool $hasWritten): void
+    {
+        if ($channel !== 'sms' && $channel !== 'whatsapp') {
+            throw ContractViolation::validation('Only an SMS or WhatsApp message is addressed to a PERSON.');
+        }
+        if (!$boundPhone || !($holdsPersona || ($channel === 'whatsapp' && $hasWritten))) {
+            throw new SiloKitException(ErrorCode::RecipientUnavailable, 'This PERSON cannot be reached from here.');
+        }
+    }
+
     public static function capAdmits(int $admittedToday, int $cap): bool
     {
         return $admittedToday < $cap;

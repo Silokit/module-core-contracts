@@ -172,7 +172,7 @@ final class Machines
                     ['handed_on', 'failed', 'cannot_open', 'contract-author'],
                     ['retrying', 'handed_on', 'claim', 'contract-author', ['due']],
                 ]),
-            'message' => self::m('message', '0.3.0', 'queued', ['sent', 'given_up', 'expired', 'suppressed', 'dropped'],
+            'message' => self::m('message', '0.4.0', 'queued', ['sent', 'given_up', 'expired', 'suppressed', 'dropped'],
                 ['queued', 'sending', 'retrying', 'sent', 'given_up', 'expired', 'suppressed', 'dropped'], [
                     ['queued', 'sending', 'claim', 'contract-author', ['not_expired', 'under_daily_cap']],
                     ['queued', 'suppressed', 'over_cap', 'contract-author'],
@@ -182,6 +182,7 @@ final class Machines
                     ['sending', 'retrying', 'provider_failed', 'contract-author', ['attempts_left']],
                     ['sending', 'given_up', 'provider_failed', 'contract-author', ['no_attempts_left']],
                     ['sending', 'given_up', 'window_closed', 'contract-author', ['whatsapp_free_form']],
+                    ['sending', 'given_up', 'recipient_unavailable', 'contract-author', ['person_addressed']],
                     ['sending', 'dropped', 'cannot_open', 'contract-author'],
                     ['retrying', 'sending', 'claim', 'contract-author', ['not_expired', 'due']],
                     ['retrying', 'expired', 'expire', 'contract-author'],

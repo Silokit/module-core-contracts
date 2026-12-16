@@ -2,6 +2,10 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Send to a PERSON (D62, amendment v12.1.29).** Contracts pinned at `add8ae8` (`communications` 0.4.0). Port
+  `Authentication\PersonPhones` (`phoneOf`, `holdsPersona`), which module-auth implements for module-communications.
+  `CommunicationRules::assertPersonReachable`, conformance-tested against `communications.json` `persons`.
+  `ErrorCode` gains `RECIPIENT_UNAVAILABLE` (409). Machine `message` 0.4.0 (`recipient_unavailable`).
 - `ChannelRules` flood cap and sender order, and `WhatsAppRules::windowOpen`, read timestamps with fractions and compare
   them to the microsecond (contracts `d97b316`); they refused a real clock's `…:12.345678Z`. Found by Rankini's handler.
 - **Platform-only collections (D59, amendment v12.1.25).** Contracts pinned at `c6bd0aa` (`payment` 0.5.0).

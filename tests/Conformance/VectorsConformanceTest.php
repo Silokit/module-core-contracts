@@ -272,6 +272,14 @@ final class VectorsConformanceTest extends ContractsTestCase
             $today = \count(array_filter($case['admitted_at'], static fn (string $t): bool => substr($t, 0, 10) === substr($case['now'], 0, 10)));
             self::assertSame($case['admits'], CommunicationRules::capAdmits($today, $case['cap']), $case['name']);
         }
+        foreach ($v['persons'] as $case) {
+            try {
+                CommunicationRules::assertPersonReachable($case['channel'], $case['bound_phone'], $case['holds_persona'], $case['has_written']);
+                self::assertTrue($case['reachable'] ?? false, $case['name']);
+            } catch (SiloKitException $e) {
+                self::assertSame($case['error'] ?? 'none', $e->errorCode->value, $case['name']);
+            }
+        }
         foreach ($v['retries'] as $case) {
             try {
                 $delay = CommunicationRules::retryDelay($case['failures']);
