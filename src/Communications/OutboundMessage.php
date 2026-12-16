@@ -12,12 +12,16 @@ use SiloKit\Contracts\Identifier\Id;
  */
 final class OutboundMessage
 {
-    /** @param array{subject?: string, text: string, html?: ?string} $content contracts communications/email-content or sms-content */
+    /**
+     * @param array<string, mixed> $content contracts communications/email-content, sms-content or whatsapp-content
+     * @param Id|null $connectionId WhatsApp only: the connection that sends it (D60 W6)
+     */
     public function __construct(
         public readonly Id $messageId,
         public readonly Recipient $recipient,
         public readonly string $purpose,
         #[\SensitiveParameter] public readonly array $content,
+        public readonly ?Id $connectionId = null,
     ) {
     }
 

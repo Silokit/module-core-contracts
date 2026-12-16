@@ -26,7 +26,7 @@ final class Machines
     {
         $all = [];
         foreach (['silo', 'idempotency-record', 'module-installation', 'outbox-message', 'freeze', 'order', 'escrow',
-            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object', 'message', 'split-share',
+            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object', 'message', 'inbound-message', 'split-share',
             'challenge', 'session', 'account-recovery'] as $name) {
             $all[$name] = self::get($name);
         }
@@ -162,7 +162,17 @@ final class Machines
                 ['stored', 'deleting', 'delete', 'contract-author', ['not_retained']],
                 ['deleting', 'deleted', 'content_removed', 'contract-author', ['provider_confirmed_removal']],
             ]),
-            'message' => self::m('message', '0.2.0', 'queued', ['sent', 'given_up', 'expired', 'suppressed', 'dropped'],
+            'inbound-message' => self::m('inbound-message', '0.1.0', 'received', ['handled', 'capped', 'failed'],
+                ['received', 'handed_on', 'retrying', 'handled', 'capped', 'failed'], [
+                    ['received', 'capped', 'over_flood_cap', 'contract-author'],
+                    ['received', 'handed_on', 'claim', 'contract-author', ['first_open_message_of_sender', 'under_flood_cap']],
+                    ['handed_on', 'handled', 'handler_returned', 'contract-author'],
+                    ['handed_on', 'retrying', 'handler_failed', 'contract-author', ['attempts_left']],
+                    ['handed_on', 'failed', 'handler_failed', 'contract-author', ['no_attempts_left']],
+                    ['handed_on', 'failed', 'cannot_open', 'contract-author'],
+                    ['retrying', 'handed_on', 'claim', 'contract-author', ['due']],
+                ]),
+            'message' => self::m('message', '0.3.0', 'queued', ['sent', 'given_up', 'expired', 'suppressed', 'dropped'],
                 ['queued', 'sending', 'retrying', 'sent', 'given_up', 'expired', 'suppressed', 'dropped'], [
                     ['queued', 'sending', 'claim', 'contract-author', ['not_expired', 'under_daily_cap']],
                     ['queued', 'suppressed', 'over_cap', 'contract-author'],
@@ -171,6 +181,7 @@ final class Machines
                     ['sending', 'sent', 'provider_accepted', 'contract-author'],
                     ['sending', 'retrying', 'provider_failed', 'contract-author', ['attempts_left']],
                     ['sending', 'given_up', 'provider_failed', 'contract-author', ['no_attempts_left']],
+                    ['sending', 'given_up', 'window_closed', 'contract-author', ['whatsapp_free_form']],
                     ['sending', 'dropped', 'cannot_open', 'contract-author'],
                     ['retrying', 'sending', 'claim', 'contract-author', ['not_expired', 'due']],
                     ['retrying', 'expired', 'expire', 'contract-author'],

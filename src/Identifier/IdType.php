@@ -16,6 +16,7 @@ enum IdType: string
     case Case_ = 'case';
     case Change = 'change';
     case Client = 'client';
+    case Connection = 'connection';
     case ControlEntry = 'control-entry';
     case Correlation = 'correlation';
     case Decision = 'decision';
@@ -31,6 +32,7 @@ enum IdType: string
     case FeeRule = 'fee-rule';
     case Freeze = 'freeze';
     case GigApplication = 'gig-application';
+    case InboundMessage = 'inbound-message';
     case Gig = 'gig';
     case Journal = 'journal';
     case Message = 'message';
@@ -66,10 +68,10 @@ enum IdType: string
     {
         return match ($this) {
             self::Account => 'acc_', self::Audit => 'aud_', self::Case_ => 'cas_', self::Change => 'chg_',
-            self::Client => 'cli_', self::ControlEntry => 'ctl_', self::Correlation => 'cor_',
+            self::Client => 'cli_', self::Connection => 'chn_', self::ControlEntry => 'ctl_', self::Correlation => 'cor_',
             self::Decision => 'dec_', self::Deployment => 'dpl_', self::Dispute => 'dsp_', self::Domain => 'dom_', self::DomainConnection => 'dcn_',
             self::EscrowLeg => 'leg_', self::Escrow => 'esc_', self::Event => 'evt_', self::Evidence => 'evd_',
-            self::FeeEntitlement => 'fee_', self::FeeRule => 'fer_', self::Freeze => 'frz_', self::Gig => 'gig_', self::GigApplication => 'gap_',
+            self::FeeEntitlement => 'fee_', self::FeeRule => 'fer_', self::Freeze => 'frz_', self::Gig => 'gig_', self::GigApplication => 'gap_', self::InboundMessage => 'inb_',
             self::Journal => 'jnl_', self::Message => 'msg_', self::ModuleInstallation => 'mdi_', self::Operation => 'opr_',
             self::Order => 'ord_', self::PaymentIntent => 'pin_', self::PaymentTransaction => 'ptx_',
             self::PayeeAccount => 'pya_', self::Payout => 'pot_', self::Persona => 'psn_', self::Person => 'per_', self::Policy => 'pol_',

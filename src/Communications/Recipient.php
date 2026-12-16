@@ -8,7 +8,7 @@ use SiloKit\Contracts\Error\ContractViolation;
 
 /**
  * A message's recipient (rule communications.recipient): an email address, trimmed and lowercased, or
- * an E.164 phone number. Only masked() and fingerprint() may leave the module: records, events, audit,
+ * an E.164 phone number (SMS and WhatsApp, D60). Only masked() and fingerprint() may leave the module: records, events, audit,
  * logs and errors never hold the address itself. Never serialized; dumps show the masked form.
  */
 final class Recipient
@@ -31,11 +31,11 @@ final class Recipient
             }
             throw ContractViolation::validation('Not an email address.');
         }
-        if ($channel === 'sms' && preg_match(self::E164, $value) === 1) {
+        if (($channel === 'sms' || $channel === 'whatsapp') && preg_match(self::E164, $value) === 1) {
             return new self($channel, $value);
         }
 
-        throw ContractViolation::validation($channel === 'sms' ? 'A phone number is in E.164 form, e.g. +27821234589.' : 'The channel is email or sms.');
+        throw ContractViolation::validation(\in_array($channel, ['sms', 'whatsapp'], true) ? 'A phone number is in E.164 form, e.g. +27821234589.' : 'The channel is email, sms or whatsapp.');
     }
 
     /** The address itself: only for sealing and for the transport. */
