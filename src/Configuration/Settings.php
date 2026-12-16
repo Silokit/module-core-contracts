@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SiloKit\Contracts\Configuration;
 
 use SiloKit\Contracts\Context\SiloContext;
+use SiloKit\Contracts\Database\WorkTransaction;
 use SiloKit\Contracts\Idempotency\IdempotencyKey;
 
 /**
@@ -58,6 +59,24 @@ interface Settings
 
     /** @param array<string, mixed> $request configuration/clear-request @return array<string, mixed> configuration/version */
     public function clear(SiloContext $context, array $request, IdempotencyKey $key): array;
+
+    /**
+     * set(), inside the caller's unit of work in the same Silo (D63): the version, audit record, event and idempotency
+     * record are written through $tx and commit or roll back with the caller's own changes.
+     *
+     * @param array<string, mixed> $request configuration/set-request
+     * @return array<string, mixed> configuration/version
+     * @throws \SiloKit\Contracts\Error\SiloKitException as set(); VALIDATION_FAILED when $context is not $tx's Silo
+     */
+    public function setIn(WorkTransaction $tx, SiloContext $context, array $request, IdempotencyKey $key): array;
+
+    /**
+     * clear(), inside the caller's unit of work in the same Silo (D63).
+     *
+     * @param array<string, mixed> $request configuration/clear-request
+     * @return array<string, mixed> configuration/version
+     */
+    public function clearIn(WorkTransaction $tx, SiloContext $context, array $request, IdempotencyKey $key): array;
 
     /** @param array<string, mixed> $request configuration/rollback-request @return array<string, mixed> configuration/version */
     public function rollback(SiloContext $context, array $request, IdempotencyKey $key): array;

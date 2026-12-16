@@ -2,6 +2,9 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Settings in the caller's unit of work (D63, amendment v12.1.30).** `Configuration\Settings` gains `setIn` and
+  `clearIn`, taking the caller's `WorkTransaction`: set() and clear() inside an application's own unit of work, as
+  D56's `openReceivable`. No contract document changes.
 - **Send to a PERSON (D62, amendment v12.1.29).** Contracts pinned at `add8ae8` (`communications` 0.4.0). Port
   `Authentication\PersonPhones` (`phoneOf`, `holdsPersona`), which module-auth implements for module-communications.
   `CommunicationRules::assertPersonReachable`, conformance-tested against `communications.json` `persons`.
