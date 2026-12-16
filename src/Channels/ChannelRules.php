@@ -9,6 +9,7 @@ use SiloKit\Contracts\Error\ErrorCode;
 use SiloKit\Contracts\Error\SiloKitException;
 use SiloKit\Contracts\Identifier\SiloId;
 use SiloKit\Contracts\Json\CanonicalJson;
+use SiloKit\Contracts\Time\Timestamp;
 
 /**
  * The channels rules JSON Schema cannot express (contracts `conformance/README.md` channels.*, D60), as pure
@@ -210,11 +211,11 @@ final class ChannelRules
      */
     public static function floodAdmits(array $receivedAt, string $now, int $cap): bool
     {
-        $n = self::epoch($now);
+        $n = self::micros($now);
         $count = 0;
         foreach ($receivedAt as $t) {
-            $e = self::epoch($t);
-            if ($e > $n - self::FLOOD_WINDOW_SECONDS && $e <= $n) {
+            $e = self::micros($t);
+            if ($e > $n - self::FLOOD_WINDOW_SECONDS * 1_000_000 && $e <= $n) {
                 ++$count;
             }
         }
@@ -241,7 +242,8 @@ final class ChannelRules
         if ($open === []) {
             return null;
         }
-        usort($open, static fn (array $a, array $b): int => [$a['provider_sent_at'], $a['received_at'], $a['inbound_id']] <=> [$b['provider_sent_at'], $b['received_at'], $b['inbound_id']]);
+        usort($open, static fn (array $a, array $b): int => [self::micros($a['provider_sent_at']), self::micros($a['received_at']), $a['inbound_id']]
+            <=> [self::micros($b['provider_sent_at']), self::micros($b['received_at']), $b['inbound_id']]);
 
         return $open[0]['inbound_id'];
     }
@@ -317,14 +319,12 @@ final class ChannelRules
         return ['type' => 'unsupported', 'provider_type' => \is_string($type) && preg_match('/^[a-z_]{1,32}$/D', $type) === 1 ? $type : 'unknown'];
     }
 
-    private static function epoch(string $timestamp): int
+    /** A contracts common/timestamp (whole seconds or up to six decimals) as integer microseconds since the epoch. */
+    private static function micros(string $timestamp): int
     {
-        $at = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z', $timestamp, new \DateTimeZone('UTC'));
-        if ($at === false) {
-            throw ContractViolation::validation('Not a UTC timestamp.');
-        }
+        $at = Timestamp::parse($timestamp)->value;
 
-        return $at->getTimestamp();
+        return $at->getTimestamp() * 1_000_000 + (int) $at->format('u');
     }
 
     private static function iso(int $epoch): string

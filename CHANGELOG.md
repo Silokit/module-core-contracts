@@ -2,6 +2,8 @@
 
 ## Unreleased (0.1.0-dev)
 
+- `ChannelRules` flood cap and sender order, and `WhatsAppRules::windowOpen`, read timestamps with fractions and compare
+  them to the microsecond (contracts `d97b316`); they refused a real clock's `…:12.345678Z`. Found by Rankini's handler.
 - **Platform-only collections (D59, amendment v12.1.25).** Contracts pinned at `c6bd0aa` (`payment` 0.5.0).
   `Payment\SplitRule::plan` takes 0–10 shares: with none, the whole amount is the platform share and the
   provider's `split_collection` declaration is not checked. Conformance-tested against the new `split.json`

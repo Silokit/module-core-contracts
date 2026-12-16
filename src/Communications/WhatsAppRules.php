@@ -7,6 +7,7 @@ namespace SiloKit\Contracts\Communications;
 use SiloKit\Contracts\Error\ContractViolation;
 use SiloKit\Contracts\Error\ErrorCode;
 use SiloKit\Contracts\Error\SiloKitException;
+use SiloKit\Contracts\Time\Timestamp;
 
 /**
  * Rules communications.whatsapp-* (D60 W6–W8), as pure functions, conformance-tested against
@@ -26,9 +27,9 @@ final class WhatsAppRules
         if ($lastInboundAt === null) {
             return false;
         }
-        $elapsed = self::epoch($now) - self::epoch($lastInboundAt);
+        $elapsed = self::micros($now) - self::micros($lastInboundAt);
 
-        return $elapsed >= 0 && $elapsed < self::WINDOW_SECONDS;
+        return $elapsed >= 0 && $elapsed < self::WINDOW_SECONDS * 1_000_000;
     }
 
     /**
@@ -89,13 +90,11 @@ final class WhatsAppRules
         return null;
     }
 
-    private static function epoch(string $timestamp): int
+    /** A contracts common/timestamp (whole seconds or up to six decimals) as integer microseconds since the epoch. */
+    private static function micros(string $timestamp): int
     {
-        $at = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z', $timestamp, new \DateTimeZone('UTC'));
-        if ($at === false) {
-            throw ContractViolation::validation('Not a UTC timestamp.');
-        }
+        $at = Timestamp::parse($timestamp)->value;
 
-        return $at->getTimestamp();
+        return $at->getTimestamp() * 1_000_000 + (int) $at->format('u');
     }
 }
