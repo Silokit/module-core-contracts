@@ -22,7 +22,7 @@ final class SplitRule
     }
 
     /**
-     * Rule split.plan.
+     * Rule split.plan. No shares: the whole amount is the platform's, and the declaration is not checked (D59).
      *
      * @param list<array{payee_account_id: string, amount: int, hold: bool}> $shares
      * @param array<string, array{status: string, provider_account_id: string}> $accounts by payee_account_id
@@ -33,11 +33,14 @@ final class SplitRule
      */
     public static function plan(int $amount, array $shares, array $accounts, ?array $declaration): array
     {
+        if (\count($shares) > self::MAX_SHARES || $amount <= 0) {
+            throw ContractViolation::validation('A split has 0–10 shares of a positive amount.');
+        }
+        if ($shares === []) {
+            return ['platform_share' => $amount, 'states' => []]; // platform-only (D59): nothing is split, any provider may collect it
+        }
         if ($declaration === null || ($declaration['supported'] ?? false) !== true || \count($shares) > (int) $declaration['max_payees']) {
             throw new SiloKitException(ErrorCode::SplitNotSupported, 'The provider cannot split this collection.');
-        }
-        if ($shares === [] || \count($shares) > self::MAX_SHARES || $amount <= 0) {
-            throw ContractViolation::validation('A split has 1–10 shares of a positive amount.');
         }
         $seen = [];
         $total = 0;

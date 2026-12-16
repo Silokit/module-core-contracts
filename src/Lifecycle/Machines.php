@@ -118,7 +118,7 @@ final class Machines
                 ['open', 'withdrawn', 'withdraw', 'amended:F9'],
                 ['under_resolution', 'withdrawn', 'withdraw', 'amended:F9'],
             ]),
-            'payment-intent' => self::m('payment-intent', '0.4.0', 'created', ['verified', 'failed', 'cancelled', 'expired'],
+            'payment-intent' => self::m('payment-intent', '0.5.0', 'created', ['verified', 'failed', 'cancelled', 'expired'],
                 ['created', 'pending', 'cancelled', 'expired', 'verified', 'failed', 'unknown'], [
                     ['created', 'pending', 'submitted', 'contract-author'],
                     ['created', 'cancelled', 'cancel', 'contract-author', self::NO_FUNDS],
@@ -145,7 +145,7 @@ final class Machines
                     ['active', 'superseded', 'supersede', 'contract-author', ['replacement_activated_in_same_transaction']],
                 ]),
             // D56: a payee's share of a split collection, the payee's money at the provider.
-            'split-share' => self::m('split-share', '0.4.0', 'pending', ['settled', 'reversed', 'cancelled'],
+            'split-share' => self::m('split-share', '0.5.0', 'pending', ['settled', 'reversed', 'cancelled'],
                 ['pending', 'held', 'releasing', 'settling', 'settled', 'reversing', 'reversed', 'cancelled'], [
                     ['pending', 'held', 'collected', 'approved', ['share_has_hold', 'provider_holds_and_releases_by_api']],
                     ['pending', 'settling', 'collected', 'approved', ['share_without_hold_or_provider_cannot_hold']],
@@ -279,7 +279,7 @@ final class Machines
     /** Refund and payout share one shape: request -> reserve/authorize -> submit -> outcome. */
     private static function moneyOut(string $name, string $held, string $trigger): StateMachine
     {
-        return self::m($name, '0.4.0', 'requested', ['succeeded', 'failed', 'cancelled'],
+        return self::m($name, '0.5.0', 'requested', ['succeeded', 'failed', 'cancelled'],
             ['requested', $held, 'cancelled', 'submitted', 'succeeded', 'failed', 'unknown'], [
                 ['requested', $held, $trigger, 'contract-author', self::MONEY_OUT],
                 ['requested', 'cancelled', 'cancel', 'contract-author'],

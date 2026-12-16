@@ -2,6 +2,11 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Platform-only collections (D59, amendment v12.1.25).** Contracts pinned at `c6bd0aa` (`payment` 0.5.0).
+  `Payment\SplitRule::plan` takes 0–10 shares: with none, the whole amount is the platform share and the
+  provider's `split_collection` declaration is not checked. Conformance-tested against the new `split.json`
+  vectors. Payment machines at 0.5.0.
+
 - **Supplier payouts by a service principal (D58, amendment v12.1.24).** Contracts pinned at `9bbcbc8`
   (`payment` 0.4.0). Port `Payment\SupplierPayouts` (`request`, `requestMany`, `send`, `refresh`, `payout`,
   `forBasis`), which module-ecommerce implements; only the operator service principal drives it (Policy
