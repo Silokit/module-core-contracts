@@ -29,7 +29,19 @@ final class AuthenticationRules
     public const KEY_USES = ['fingerprint', 'code', 'token', 'access', 'seal'];
     /** Actions reserved to module-auth's own flows, and the purpose each needs. */
     public const AUTH_ACTIONS = ['auth.sign_in' => ['sign_in'], 'auth.recovery_email.set' => ['recovery', 'step_up'],
-        'auth.recovery_email.remove' => ['step_up'], 'auth.recovery.email' => ['recovery'], 'auth.recovery.complete' => ['recovery']];
+        'auth.recovery_email.remove' => ['step_up'], 'auth.recovery.email' => ['recovery'], 'auth.recovery.complete' => ['recovery'],
+        'auth.passkey.register' => ['step_up'], 'auth.passkey.revoke' => ['step_up']];
+    /** D65: EdDSA (Ed25519), ES256 (P-256), RS256 (RSA ≥ 2048 bits), in the order offered to authenticators. */
+    public const PASSKEY_ALGORITHMS = [-8, -7, -257];
+    public const PASSKEY_TIMEOUT_SECONDS = 300;
+    public const PASSKEY_GRANT_SECONDS = 120;
+    public const PASSKEY_FIRST_SIGN_IN_SECONDS = 600;
+    public const PASSKEY_GRANT = '/^pkg_[A-Za-z0-9_-]{43}$/D';
+    public const PASSKEY_ENROLLMENT = '/^pke_[A-Za-z0-9_-]{43}$/D';
+    public const PASSKEY_ID = '/^pky_[0-9A-HJKMNP-TV-Z]{26}$/D';
+    public const PASSKEY_CHALLENGE_ID = '/^pkc_[0-9A-HJKMNP-TV-Z]{26}$/D';
+    public const SESSION_ASSURANCE = ['code' => 'single_factor', 'channel_assertion' => 'single_factor', 'code_and_passkey' => 'phishing_resistant'];
+    private const ASSURANCE_RANK = ['single_factor' => 1, 'phishing_resistant' => 2];
     public const LIMIT_WINDOWS = ['per_target_hour' => 3600, 'per_target_day' => 86400, 'per_ip_minute' => 60,
         'per_scope_minute' => 60, 'global_minute' => 60];
     public const CODE_POLICY_BOUNDS = ['code_length' => [4, 10], 'code_ttl_seconds' => [60, 600], 'max_attempts' => [1, 5],
@@ -113,6 +125,9 @@ final class AuthenticationRules
         }
         if (str_starts_with($action, 'auth.recovery.') && !isset($binding['resource_ref'])) {
             throw ContractViolation::validation('A recovery step names its recovery.');
+        }
+        if (str_starts_with($action, 'auth.passkey.') && (!isset($binding['session_id']) || ($action === 'auth.passkey.revoke') !== isset($binding['resource_ref']))) {
+            throw ContractViolation::validation('A passkey change names its session; a revocation, its passkey.');
         }
     }
 
@@ -412,5 +427,106 @@ final class AuthenticationRules
         }
 
         return [$q, $r];
+    }
+
+    // ---- passkeys (D65) ----
+
+    /** Rule authentication.passkey-assertion: a counter not higher than the stored one, both not 0, may be a clone. */
+    public static function passkeyCounter(int $stored, int $received): string
+    {
+        if ($stored === 0 && $received === 0) {
+            return 'ok';
+        }
+
+        return $received > $stored ? 'ok' : 'clone_suspected';
+    }
+
+    /**
+     * Rule authentication.passkey-enrollment: who may add a passkey. The first (none active) needs a valid enrollment
+     * grant and a phone sign-in at most 600 seconds old; another, a valid passkey grant. A phone code alone never.
+     *
+     * @param ?string $enrollment 'valid', 'invalid' or null
+     * @param ?string $passkeyGrant 'valid', 'invalid' or null
+     * @return string 'enrollment' or 'assertion': what allowed it
+     * @throws SiloKitException UNAUTHENTICATED
+     */
+    public static function passkeyAddition(int $activePasskeys, ?string $enrollment, ?int $signedInSecondsAgo, ?string $passkeyGrant): string
+    {
+        $refused = new SiloKitException(ErrorCode::Unauthenticated, 'Adding a passkey needs an enrollment grant or one of your passkeys.');
+        if ($activePasskeys === 0) {
+            if ($enrollment !== 'valid' || $signedInSecondsAgo === null || $signedInSecondsAgo < 0 || $signedInSecondsAgo > self::PASSKEY_FIRST_SIGN_IN_SECONDS) {
+                throw $refused;
+            }
+
+            return 'enrollment';
+        }
+        if ($passkeyGrant !== 'valid') {
+            throw $refused;
+        }
+
+        return 'assertion';
+    }
+
+    public static function sessionAssurance(string $method): string
+    {
+        return self::SESSION_ASSURANCE[$method] ?? throw ContractViolation::validation('Unknown session method.');
+    }
+
+    /** Rule authentication.session-assurance. @throws SiloKitException ASSURANCE_REQUIRED */
+    public static function assuranceAdmits(?string $required, string $actual): void
+    {
+        if ($required === null) {
+            return;
+        }
+        if (!isset(self::ASSURANCE_RANK[$required], self::ASSURANCE_RANK[$actual])) {
+            throw ContractViolation::validation('Unknown assurance.');
+        }
+        if (self::ASSURANCE_RANK[$actual] < self::ASSURANCE_RANK[$required]) {
+            throw new SiloKitException(ErrorCode::AssuranceRequired, "This sign-in needs {$required} assurance.");
+        }
+    }
+
+    /**
+     * Rule authentication.passkey-config, at boot.
+     *
+     * @param array<string, mixed> $config contracts authentication/passkey-config
+     * @return array{rp_id: string, rp_name: string, origins: list<string>, enrollment_ttl: int}
+     */
+    public static function checkPasskeyConfig(array $config, bool $testMode = false): array
+    {
+        $bad = static fn (string $why): ContractViolation => ContractViolation::validation("auth.passkeys: {$why}");
+        if (array_diff(array_keys($config), ['rp_id', 'rp_name', 'origins', 'enrollment_ttl']) !== []) {
+            throw $bad('unknown fields.');
+        }
+        $rpId = $config['rp_id'] ?? null;
+        $host = '/^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/D';
+        if (!\is_string($rpId) || preg_match($host, $rpId) !== 1 || preg_match('/^[0-9.]+$/D', $rpId) === 1 || ($rpId === 'localhost' && !$testMode)) {
+            throw $bad('rp_id is a host name.');
+        }
+        $name = $config['rp_name'] ?? null;
+        if (!\is_string($name) || mb_strlen($name) < 1 || mb_strlen($name) > 64) {
+            throw $bad('rp_name is 1–64 characters.');
+        }
+        $ttl = $config['enrollment_ttl'] ?? 86400;
+        if (!\is_int($ttl) || $ttl < 3600 || $ttl > 604800) {
+            throw $bad('enrollment_ttl is 3600–604800 seconds.');
+        }
+        $origins = $config['origins'] ?? null;
+        if (!\is_array($origins) || !array_is_list($origins) || \count($origins) < 1 || \count($origins) > 10 || \count(array_unique($origins)) !== \count($origins)) {
+            throw $bad('1–10 distinct origins.');
+        }
+        foreach ($origins as $origin) {
+            if (!\is_string($origin) || preg_match('#^(https|http)://([a-z0-9.-]+)(:[0-9]{1,5})?$#D', $origin, $m) !== 1) {
+                throw $bad('an origin is scheme://host[:port].');
+            }
+            if ($m[1] === 'http' && !($testMode && $m[2] === 'localhost')) {
+                throw $bad('origins are https (http://localhost in test mode only).');
+            }
+            if ($m[2] !== $rpId && !str_ends_with($m[2], '.' . $rpId)) {
+                throw $bad('every origin is rp_id or under it.');
+            }
+        }
+
+        return ['rp_id' => $rpId, 'rp_name' => $name, 'origins' => $origins, 'enrollment_ttl' => $ttl];
     }
 }

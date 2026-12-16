@@ -56,7 +56,9 @@ interface PhoneAuthentication
 
     /**
      * Signs in with a `sign_in` grant. The first sign-in with a phone creates the PERSON (auth_ref
-     * `silokit.phone`) and binds the phone.
+     * `silokit.phone`) and binds the phone. With a `passkey_grant` for the same PERSON and binding (D65, Passkeys)
+     * the session is `code_and_passkey`, `phishing_resistant`. An audience and channel that require more than the
+     * session would have is `ASSURANCE_REQUIRED`, before any grant is consumed.
      *
      * @param array<string, mixed> $request contracts authentication/session-request
      * @return array<string, mixed> contracts authentication/sign-in

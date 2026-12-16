@@ -6,7 +6,7 @@ namespace SiloKit\Contracts\Lifecycle;
 
 /**
  * Handwritten Foundation v1 lifecycles, mirroring contracts 0.2.0 `state-machines/` (and `policy-document`, D38 T1.2; `storage-object`, D44; `message`, D46;
- * `challenge`, `session`, `account-recovery`, D52).
+ * `challenge`, `session`, `account-recovery`, D52; `passkey`, D65).
  * Conformance tests compare every state, guard and transition with the pinned contracts.
  * Domain, deployment, gig and sensitive-change lifecycles arrive with their gates.
  */
@@ -27,7 +27,7 @@ final class Machines
         $all = [];
         foreach (['silo', 'idempotency-record', 'module-installation', 'outbox-message', 'freeze', 'order', 'escrow',
             'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object', 'message', 'inbound-message', 'split-share',
-            'challenge', 'session', 'account-recovery'] as $name) {
+            'challenge', 'session', 'account-recovery', 'passkey'] as $name) {
             $all[$name] = self::get($name);
         }
 
@@ -197,13 +197,13 @@ final class Machines
                     ['verified', 'recorded_no_effect', 'stale_or_informational', 'contract-author'],
                     ['quarantined', 'received', 'operator_reprocess', 'contract-author', ['policy_allow', 'all_checks_rerun']],
                 ]),
-            'challenge' => self::m('challenge', '0.2.0', 'issued', ['verified', 'failed', 'expired'],
+            'challenge' => self::m('challenge', '0.3.0', 'issued', ['verified', 'failed', 'expired'],
                 ['issued', 'verified', 'failed', 'expired'], [
                     ['issued', 'verified', 'verify', 'contract-author', ['code_matches', 'not_expired']],
                     ['issued', 'failed', 'verify', 'contract-author', ['code_wrong', 'no_attempts_left']],
                     ['issued', 'expired', 'expire', 'contract-author', ['past_expires_at']],
                 ]),
-            'session' => self::m('session', '0.2.0', 'pending_confirmation', ['revoked', 'expired'],
+            'session' => self::m('session', '0.3.0', 'pending_confirmation', ['revoked', 'expired'],
                 ['pending_confirmation', 'active', 'revoked', 'expired'], [
                     ['pending_confirmation', 'active', 'answered_yes', 'contract-author', ['answered_from_trusted_session']],
                     ['pending_confirmation', 'active', 'start', 'contract-author', ['device_trusted_or_mode_notify']],
@@ -212,7 +212,7 @@ final class Machines
                     ['active', 'revoked', 'revoke', 'contract-author'],
                     ['active', 'expired', 'expire', 'contract-author', ['past_expires_at']],
                 ]),
-            'account-recovery' => self::m('account-recovery', '0.2.0', 'requested', ['completed', 'rejected', 'expired'],
+            'account-recovery' => self::m('account-recovery', '0.3.0', 'requested', ['completed', 'rejected', 'expired'],
                 ['requested', 'awaiting_email', 'awaiting_proof', 'awaiting_approval', 'ready', 'completed', 'rejected', 'expired'], [
                     ['requested', 'awaiting_email', 'start_self_service', 'contract-author', ['recovery_email_matches']],
                     ['requested', 'awaiting_approval', 'start_attested', 'contract-author', ['requester_holds_attester_role', 'evidence_present']],
@@ -226,6 +226,11 @@ final class Machines
                     ['awaiting_approval', 'expired', 'expire', 'contract-author', ['past_deadline']],
                     ['ready', 'completed', 'complete', 'contract-author', ['new_phone_grant_consumed', 'new_phone_unbound']],
                     ['ready', 'expired', 'expire', 'contract-author', ['past_deadline']],
+                ]),
+            'passkey' => self::m('passkey', '0.3.0', 'active', ['revoked'], ['active', 'suspended', 'revoked'], [
+                    ['active', 'suspended', 'counter_regressed', 'contract-author', ['passkey_counter_clone_suspected']],
+                    ['active', 'revoked', 'revoke', 'contract-author', ['holder_passkey_grant_or_operator_revoke']],
+                    ['suspended', 'revoked', 'revoke', 'contract-author', ['holder_passkey_grant_or_operator_revoke']],
                 ]),
             default => throw new \InvalidArgumentException("Unknown or not-yet-supported lifecycle '{$name}'."),
         };

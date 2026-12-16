@@ -164,4 +164,32 @@ final class AuthenticationVectorsTest extends ContractsTestCase
             }
         }
     }
+
+    /** D65: the dependency-free passkey rules; the ceremonies themselves are checked in module-auth. */
+    public function testPasskeyCountersAdditionsAssuranceAndConfig(): void
+    {
+        $p = self::$v['passkeys'];
+        foreach ($p['counters'] as $c) {
+            self::assertSame($c['outcome'], A::passkeyCounter($c['stored'], $c['received']), $c['name']);
+        }
+        foreach ($p['additions'] as $c) {
+            $out = null;
+            $e = self::error(function () use ($c, &$out): void {
+                $out = A::passkeyAddition($c['active_passkeys'], $c['enrollment'], $c['signed_in_seconds_ago'], $c['passkey_grant']);
+            });
+            self::assertSame($c['error'] ?? null, $e, $c['name']);
+            self::assertSame($c['result'] ?? null, $out, $c['name']);
+        }
+        foreach ($p['assurance'] as $c) {
+            self::assertSame($c['error'] ?? null, self::error(fn () => A::assuranceAdmits($c['required'], A::sessionAssurance($c['method']))), $c['name']);
+        }
+        foreach ($p['configs'] as $c) {
+            $out = null;
+            $e = self::error(function () use ($c, &$out): void {
+                $out = A::checkPasskeyConfig($c['config'], $c['test_mode']);
+            });
+            self::assertSame($c['error'] ?? null, $e, $c['name']);
+            self::assertSame($c['result'] ?? null, $out, $c['name']);
+        }
+    }
 }

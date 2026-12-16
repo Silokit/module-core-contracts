@@ -2,6 +2,14 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Passkeys (D65, amendment v12.1.28).** Contracts pinned at `1534811` (`authentication` 0.3.0). Port
+  `Authentication\Passkeys` (enrollment grants, registration and assertion ceremonies, listing, revoking by holder or
+  operator). `AuthenticationRules`: `passkeyCounter`, `passkeyAddition`, `sessionAssurance`, `assuranceAdmits`,
+  `checkPasskeyConfig`, the passkey token patterns and timings, and reserved actions `auth.passkey.register` and
+  `auth.passkey.revoke` (`step_up`, naming the session; a revocation also its passkey). `ErrorCode::AssuranceRequired`
+  (401). Lifecycle `passkey`; `challenge`, `session` and `account-recovery` at 0.3.0. `startSession` documents its
+  `passkey_grant`. The WebAuthn ceremony (CBOR, COSE, signatures) is module-auth's, so this package stays
+  dependency-free.
 - **Assistant-initiated actions (D64, amendment v12.1.31).** Contracts pinned at `c5009e7`. `Context\InitiatedVia`
   (`direct`, `assistant`); `SecurityContext::$initiatedVia` (default `direct`, left out of `toContract()` unless
   `assistant`, so earlier audit hashes stay the same) and `withInitiatedVia()`; `SiloContext::viaAssistant()` for

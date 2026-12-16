@@ -45,13 +45,14 @@ enum ErrorCode: string
     case PayoutBasisPaid = 'PAYOUT_BASIS_PAID';
     case WhatsAppWindowClosed = 'WHATSAPP_WINDOW_CLOSED';
     case RecipientUnavailable = 'RECIPIENT_UNAVAILABLE';
+    case AssuranceRequired = 'ASSURANCE_REQUIRED';
     case InternalError = 'INTERNAL_ERROR';
 
     public function httpStatus(): int
     {
         return match ($this) {
             self::ValidationFailed, self::IdempotencyKeyRequired, self::WebhookRejected => 400,
-            self::Unauthenticated => 401,
+            self::Unauthenticated, self::AssuranceRequired => 401,
             self::PolicyDenied, self::PersonaInvalid, self::SiloAccessDenied, self::SiloSuspended,
             self::RealMoneyBlocked, self::ModuleUntrusted => 403,
             self::ResourceNotFound => 404,
