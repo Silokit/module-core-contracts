@@ -2,6 +2,10 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Assistant-initiated actions (D64, amendment v12.1.31).** Contracts pinned at `c5009e7`. `Context\InitiatedVia`
+  (`direct`, `assistant`); `SecurityContext::$initiatedVia` (default `direct`, left out of `toContract()` unless
+  `assistant`, so earlier audit hashes stay the same) and `withInitiatedVia()`; `SiloContext::viaAssistant()` for
+  the application's integration.
 - **Settings in the caller's unit of work (D63, amendment v12.1.30).** `Configuration\Settings` gains `setIn` and
   `clearIn`, taking the caller's `WorkTransaction`: set() and clear() inside an application's own unit of work, as
   D56's `openReceivable`. No contract document changes.

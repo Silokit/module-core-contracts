@@ -28,4 +28,15 @@ final class SiloContext
         public readonly \DateTimeImmutable $membershipVerifiedAt,
     ) {
     }
+
+    /**
+     * The same context for an action the signed-in person confirmed after the application's AI assistant proposed it
+     * (D64, rule policy.initiated-via). Policy and audit see `security.initiated_via: assistant`; the actor, roles and
+     * Silo are unchanged. Only the application's integration calls this, never on client input.
+     */
+    public function viaAssistant(): self
+    {
+        return new self($this->siloId, $this->principal, $this->requestId, $this->correlationId,
+            $this->security->withInitiatedVia(InitiatedVia::Assistant), $this->roles, $this->connection, $this->membershipVerifiedAt);
+    }
 }
