@@ -192,4 +192,22 @@ final class AuthenticationVectorsTest extends ContractsTestCase
             self::assertSame($c['result'] ?? null, $out, $c['name']);
         }
     }
+
+    /** D66: the phone match request, limits and answer. */
+    public function testPhoneMatchRequestsLimitsAndAnswers(): void
+    {
+        $p = self::$v['phone_matches'];
+        foreach ($p['requests'] as $c) {
+            self::assertSame($c['valid'] ? null : 'VALIDATION_FAILED', self::error(fn () => A::checkPhoneMatch($c['request'])), $c['name']);
+        }
+        foreach ($p['limits'] as $c) {
+            self::assertSame($c['result'], A::phoneMatchLimit($c['counts'], $p['defaults'], $c['has_asker']), $c['name']);
+        }
+        foreach ($p['answers'] as $c) {
+            self::assertSame($c['result'], A::phoneMatch($c['phone'], $c['candidates'], $p['bindings'], $p['personas']), $c['name']);
+        }
+        self::assertSame([A::PHONE_MATCH_MAX_CANDIDATES, A::PHONE_MATCH_RETENTION_SECONDS, A::PHONE_MATCH_SIGNAL],
+            [$p['max_candidates'], $p['retention_seconds'], $p['signal']]);
+        self::assertSame(array_keys($p['defaults']), array_keys(A::PHONE_MATCH_LIMITS));
+    }
 }

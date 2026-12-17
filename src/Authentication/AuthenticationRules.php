@@ -43,7 +43,16 @@ final class AuthenticationRules
     public const SESSION_ASSURANCE = ['code' => 'single_factor', 'channel_assertion' => 'single_factor', 'code_and_passkey' => 'phishing_resistant'];
     private const ASSURANCE_RANK = ['single_factor' => 1, 'phishing_resistant' => 2];
     public const LIMIT_WINDOWS = ['per_target_hour' => 3600, 'per_target_day' => 86400, 'per_ip_minute' => 60,
-        'per_scope_minute' => 60, 'global_minute' => 60];
+        'per_scope_minute' => 60, 'global_minute' => 60, 'phone_match_per_asker_hour' => 3600, 'phone_match_per_phone_hour' => 3600,
+        'phone_match_per_silo_hour' => 3600];
+    /** D66: the phone match limits, checked in this order; `asker` counts only when the request names one. */
+    public const PHONE_MATCH_LIMITS = ['phone_match_per_asker_hour' => 'asker', 'phone_match_per_phone_hour' => 'phone', 'phone_match_per_silo_hour' => 'silo'];
+    public const PHONE_MATCH_MAX_CANDIDATES = 1000;
+    public const PHONE_MATCH_RETENTION_SECONDS = 172800;
+    public const PHONE_MATCH_SIGNAL = 'auth.phone_match_burst';
+    private const PHONE_E164 = '/^\+[1-9][0-9]{6,14}$/D';
+    private const PERSON_ID = '/^per_[0-9A-HJKMNP-TV-Z]{26}$/D';
+    private const APPLICATION_PURPOSE = '/^[a-z][a-z0-9_]{0,31}:[a-z][a-z0-9_]{0,47}$/D';
     public const CODE_POLICY_BOUNDS = ['code_length' => [4, 10], 'code_ttl_seconds' => [60, 600], 'max_attempts' => [1, 5],
         'failed_block_seconds' => [60, 86400], 'lock_after_failed_challenges' => [1, 20], 'lock_window_seconds' => [60, 86400],
         'lock_seconds' => [60, 86400], 'grant_ttl_seconds' => [30, 600], 'access_ttl_seconds' => [60, 900],
@@ -528,5 +537,83 @@ final class AuthenticationRules
         }
 
         return ['rp_id' => $rpId, 'rp_name' => $name, 'origins' => $origins, 'enrollment_ttl' => $ttl];
+    }
+
+    /**
+     * Rule authentication.phone-match, the request (D66): an E.164 phone, 1–1,000 distinct candidate PERSON ids, an
+     * application purpose `<application>:<name>`, and optionally the asking PERSON.
+     *
+     * @param array<string, mixed> $request contracts authentication/phone-match-request
+     * @return array{phone: string, candidates: list<string>, purpose: string, asker_person_id: ?string}
+     * @throws ContractViolation VALIDATION_FAILED
+     */
+    public static function checkPhoneMatch(array $request): array
+    {
+        $bad = static fn (): ContractViolation => ContractViolation::validation('A phone match is an E.164 phone, 1–1,000 distinct PERSON ids, an application purpose and maybe the asker.');
+        if (array_diff(array_keys($request), ['phone', 'candidates', 'purpose', 'asker_person_id']) !== []
+            || !isset($request['phone'], $request['candidates'], $request['purpose'])) {
+            throw $bad();
+        }
+        [$phone, $candidates, $purpose] = [$request['phone'], $request['candidates'], $request['purpose']];
+        if (!\is_string($phone) || preg_match(self::PHONE_E164, $phone) !== 1 || !\is_string($purpose) || preg_match(self::APPLICATION_PURPOSE, $purpose) !== 1) {
+            throw $bad();
+        }
+        if (!\is_array($candidates) || !array_is_list($candidates) || \count($candidates) < 1 || \count($candidates) > self::PHONE_MATCH_MAX_CANDIDATES) {
+            throw $bad();
+        }
+        foreach ($candidates as $c) {
+            if (!\is_string($c) || preg_match(self::PERSON_ID, $c) !== 1) {
+                throw $bad();
+            }
+        }
+        if (\count(array_unique($candidates)) !== \count($candidates)) {
+            throw $bad();
+        }
+        $asker = $request['asker_person_id'] ?? null;
+        if ($asker !== null && (!\is_string($asker) || preg_match(self::PERSON_ID, $asker) !== 1)) {
+            throw $bad();
+        }
+
+        return ['phone' => $phone, 'candidates' => $candidates, 'purpose' => $purpose, 'asker_person_id' => $asker];
+    }
+
+    /**
+     * Rule authentication.phone-match, the limits: the first limit already reached by the matches admitted in the last
+     * hour, or null. Any is RATE_LIMITED; `phone_match_per_silo_hour` also signals PHONE_MATCH_SIGNAL.
+     *
+     * @param array{asker: int, phone: int, silo: int} $counts
+     * @param array<string, int> $limits
+     */
+    public static function phoneMatchLimit(array $counts, array $limits, bool $hasAsker): ?string
+    {
+        foreach (self::PHONE_MATCH_LIMITS as $name => $key) {
+            if ($key === 'asker' && !$hasAsker) {
+                continue;
+            }
+            if ($counts[$key] >= $limits[$name]) {
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Rule authentication.phone-match, the answer: the candidate whose active binding is the phone and who holds a
+     * PERSONA in the caller's Silo, else null; anyone else's, pending, retired or unknown phones alike.
+     *
+     * @param list<string> $candidates
+     * @param list<array{person_id: string, phone: string, status: string}> $bindings
+     * @param list<string> $personas
+     */
+    public static function phoneMatch(string $phone, array $candidates, array $bindings, array $personas): ?string
+    {
+        foreach ($bindings as $b) {
+            if ($b['status'] === 'active' && $b['phone'] === $phone && \in_array($b['person_id'], $candidates, true) && \in_array($b['person_id'], $personas, true)) {
+                return $b['person_id'];
+            }
+        }
+
+        return null;
     }
 }

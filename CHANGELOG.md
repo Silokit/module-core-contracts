@@ -2,6 +2,10 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Phone match (D66).** `PhoneAuthentication::matchPhone`: which of the caller's candidates holds a phone, or null.
+  `AuthenticationRules::checkPhoneMatch`, `phoneMatchLimit`, `phoneMatch`; `PHONE_MATCH_*`; `LIMIT_WINDOWS` gains the
+  three hourly `phone_match_*` windows; the authentication machines at 0.4.0. Contracts pinned at `7ecf939`.
+
 - **Passkeys (D65, amendment v12.1.28).** Contracts pinned at `1534811` (`authentication` 0.3.0). Port
   `Authentication\Passkeys` (enrollment grants, registration and assertion ceremonies, listing, revoking by holder or
   operator). `AuthenticationRules`: `passkeyCounter`, `passkeyAddition`, `sessionAssurance`, `assuranceAdmits`,

@@ -17,7 +17,7 @@ use SiloKit\Contracts\Idempotency\IdempotencyKey;
  * sessions, a PERSONA for attesting or deciding a recovery. Policy decides every call, on resources
  * `auth_challenge` (ISSUE_CHALLENGE, VERIFY_CHALLENGE, READ), `auth_grant` (CONSUME_GRANT), `auth_session`
  * (START_SESSION, REFRESH_SESSION, REVOKE_SESSION, ANSWER_NEW_DEVICE, READ), `auth_recovery_email`
- * (SET_RECOVERY_EMAIL) and `auth_recovery` (START_RECOVERY with attribute `path`, PROVE_RECOVERY_EMAIL,
+ * (SET_RECOVERY_EMAIL), `auth_phone` (MATCH_PHONE with attributes `purpose` and `candidate_count`, D66) and `auth_recovery` (START_RECOVERY with attribute `path`, PROVE_RECOVERY_EMAIL,
  * RECORD_RECOVERY_PROOF, APPROVE, COMPLETE_RECOVERY, READ). Who may attest and who may approve a recovery
  * are therefore Policy roles the application names.
  *
@@ -131,6 +131,18 @@ interface PhoneAuthentication
 
     /** @return array<string, mixed> contracts authentication/recovery */
     public function completeRecovery(SiloContext $caller, string $recoveryId, #[\SensitiveParameter] string $grant): array;
+
+    /**
+     * Which of the caller's candidates holds this phone (D66, rule authentication.phone-match): only an active binding,
+     * only a candidate holding a PERSONA in the caller's Silo. A phone held by anyone else, pending, retired or unknown
+     * answers null alike. The phone is never returned, stored, logged or audited (its fingerprint is). Policy
+     * MATCH_PHONE on `auth_phone`; limits per asker, phone and Silo (`auth.limits.phone_match_*`).
+     *
+     * @param array<string, mixed> $request contracts authentication/phone-match-request
+     * @return array{matched_person_id: ?string} contracts authentication/phone-match
+     * @throws \SiloKit\Contracts\Error\SiloKitException VALIDATION_FAILED, POLICY_DENIED, RATE_LIMITED
+     */
+    public function matchPhone(SiloContext $caller, #[\SensitiveParameter] array $request): array;
 
     /**
      * Verifies an access token for an audience (rule authentication.session-rotation): signature, issuer,
