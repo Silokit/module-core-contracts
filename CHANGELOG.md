@@ -2,6 +2,13 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Erasing a PERSON (D68, contracts identity 1.0.0-rc.4, module 1.0.0-rc.3).** `Identity\PersonEraser`,
+  `ProvidesPersonErasers`, `ErasureSubject`, `ErasureReport`, `PersonFinancialPosition` (the money guards per
+  PERSONA, for module-ecommerce), `ErasureRules` (order, guards, status, overdue) against the contracts vectors.
+  `PersonDirectory` gains `erasure`, `placeLegalHold`, `releaseLegalHold`; `orderErasure` documents the guards.
+  `ErrorCode::ErasureUnavailable` (503). Machine `module-installation` at 1.0.0-rc.3. contracts.lock at the merge
+  of D67 and D68.
+
 - **Images in over WhatsApp (D67, amendment v12.1.33).** Contracts pinned at `cf2f283` (`channels` 0.2.0).
   `Channels::fetchMedia` returning `Channels\InboundMedia` (stream, sniffed type, size, SHA-256; closing deletes the
   temporary copy; never serialized). `ChannelRules`: Meta's `image` and one Twilio image normalise to `image` content

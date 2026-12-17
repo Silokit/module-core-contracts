@@ -48,6 +48,7 @@ enum ErrorCode: string
     case WhatsAppWindowClosed = 'WHATSAPP_WINDOW_CLOSED';
     case RecipientUnavailable = 'RECIPIENT_UNAVAILABLE';
     case AssuranceRequired = 'ASSURANCE_REQUIRED';
+    case ErasureUnavailable = 'ERASURE_UNAVAILABLE';
     case InternalError = 'INTERNAL_ERROR';
 
     public function httpStatus(): int
@@ -67,7 +68,7 @@ enum ErrorCode: string
             self::RateLimited => 429,
             self::SiloContextUnverified, self::InternalError => 500,
             self::RecoveryMode, self::FinancialEnforcementUnavailable, self::AuditUnavailable,
-            self::MembershipUnverifiable, self::StorageUnavailable => 503,
+            self::MembershipUnverifiable, self::StorageUnavailable, self::ErasureUnavailable => 503,
         };
     }
 
