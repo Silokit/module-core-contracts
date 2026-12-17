@@ -162,7 +162,7 @@ final class Machines
                 ['stored', 'deleting', 'delete', 'contract-author', ['not_retained']],
                 ['deleting', 'deleted', 'content_removed', 'contract-author', ['provider_confirmed_removal']],
             ]),
-            'inbound-message' => self::m('inbound-message', '0.1.0', 'received', ['handled', 'capped', 'failed'],
+            'inbound-message' => self::m('inbound-message', '0.2.0', 'received', ['handled', 'capped', 'failed'],
                 ['received', 'handed_on', 'retrying', 'handled', 'capped', 'failed'], [
                     ['received', 'capped', 'over_flood_cap', 'contract-author'],
                     ['received', 'handed_on', 'claim', 'contract-author', ['first_open_message_of_sender', 'under_flood_cap']],

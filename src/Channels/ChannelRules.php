@@ -13,7 +13,7 @@ use SiloKit\Contracts\Time\Timestamp;
 
 /**
  * The channels rules JSON Schema cannot express (contracts `conformance/README.md` channels.*, D60), as pure
- * functions, conformance-tested against `conformance/vectors/channels.json`.
+ * functions, conformance-tested against `conformance/vectors/channels.json`. Images in: D67.
  */
 final class ChannelRules
 {
@@ -23,7 +23,16 @@ final class ChannelRules
     public const HANDLER_MAX_ATTEMPTS = 5;
     public const HANDLER_BACKOFF_BASE_SECONDS = 30;
     public const CLOSED = ['handled', 'capped', 'failed'];
+    public const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+    public const DEFAULT_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+    public const MIN_MAX_IMAGE_BYTES = 1024;
+    public const MAX_MAX_IMAGE_BYTES = 16 * 1024 * 1024;
+    public const MEDIA_MAX_REDIRECTS = 3;
+    public const MEDIA_TIMEOUT_SECONDS = 15;
+    /** Exact hosts, or a leading dot for any host under that domain (rule channels.media-fetch). */
+    public const MEDIA_HOSTS = ['meta' => ['graph.facebook.com', 'lookaside.fbsbx.com'], 'twilio' => ['api.twilio.com', '.twiliocdn.com']];
     private const E164 = '/^\+[1-9][0-9]{6,14}$/D';
+    private const TWILIO_MEDIA_URL = '#^https://api\.twilio\.com/2010-04-01/Accounts/(AC[0-9a-f]{32})/Messages/([A-Z]{2}[0-9a-f]{32})/Media/(ME[0-9a-f]{32})$#D';
 
     private function __construct()
     {
@@ -121,7 +130,9 @@ final class ChannelRules
      * Rule channels.normalise for a Meta payload: messages and delivery failures for this number.
      *
      * @param array<string, mixed> $payload the decoded JSON body
-     * @return array{messages: list<array{provider_message_ref: string, sender: string, provider_sent_at: string, content: array<string, mixed>}>,
+     * An image's message also has `media`: {ref, sha256|null}, the part that stays sealed and never reaches the handler.
+     *
+     * @return array{messages: list<array{provider_message_ref: string, sender: string, provider_sent_at: string, content: array<string, mixed>, media?: array{ref: string, sha256: ?string}}>,
      *               failures: list<array{provider_message_id: string, code: string, failed_at: string}>}
      */
     public static function normaliseMeta(#[\SensitiveParameter] array $payload, string $phoneNumberId): array
@@ -141,12 +152,16 @@ final class ChannelRules
                     throw self::rejected();
                 }
                 foreach ((array) ($value['messages'] ?? []) as $m) {
-                    $messages[] = [
+                    $message = [
                         'provider_message_ref' => (string) $m['id'],
                         'sender' => self::normaliseSender('meta', (string) $m['from']),
                         'provider_sent_at' => self::iso((int) $m['timestamp']),
                         'content' => self::metaContent($m),
                     ];
+                    if ($message['content']['type'] === 'image') {
+                        $message['media'] = self::metaImage($m['image']);
+                    }
+                    $messages[] = $message;
                 }
                 foreach ((array) ($value['statuses'] ?? []) as $s) {
                     if (($s['status'] ?? null) === 'failed') {
@@ -183,8 +198,13 @@ final class ChannelRules
 
             return ['messages' => [], 'failures' => []];
         }
+        $media = null;
         if ((int) ($params['NumMedia'] ?? '0') > 0) {
-            $content = ['type' => 'unsupported', 'provider_type' => 'media'];
+            $media = self::twilioImage($params);
+            $body = (string) ($params['Body'] ?? '');
+            $content = $media !== null
+                ? ['type' => 'image', 'content_type' => $params['MediaContentType0'], 'size' => null, 'caption' => $body !== '' ? $body : null]
+                : ['type' => 'unsupported', 'provider_type' => 'media'];
         } elseif (($params['ButtonPayload'] ?? '') !== '') {
             $content = ['type' => 'reply', 'reply_id' => $params['ButtonPayload'], 'title' => (string) ($params['ButtonText'] ?? '')];
         } elseif (($params['Latitude'] ?? '') !== '' && ($params['Longitude'] ?? '') !== '') {
@@ -196,12 +216,17 @@ final class ChannelRules
             $content = ['type' => 'unsupported', 'provider_type' => 'unknown'];
         }
 
-        return ['messages' => [[
+        $message = [
             'provider_message_ref' => (string) $params['MessageSid'],
             'sender' => self::normaliseSender('twilio', (string) ($params['From'] ?? '')),
             'provider_sent_at' => $receivedAt,
             'content' => $content,
-        ]], 'failures' => []];
+        ];
+        if ($media !== null) {
+            $message['media'] = $media;
+        }
+
+        return ['messages' => [$message], 'failures' => []];
     }
 
     /**
@@ -292,6 +317,138 @@ final class ChannelRules
         return CanonicalJson::encode($bound);
     }
 
+    /** Rule channels.media-sniff: a Silo's max_image_bytes is 1 KiB to 16 MiB. */
+    public static function checkMaxImageBytes(int $bytes): void
+    {
+        if ($bytes < self::MIN_MAX_IMAGE_BYTES || $bytes > self::MAX_MAX_IMAGE_BYTES) {
+            throw ContractViolation::validation('max_image_bytes is 1024 to 16777216.');
+        }
+    }
+
+    /** Rule channels.media-fetch: by the handler's principal, for an image, while handed on with its reference. */
+    public static function assertMediaFetchable(bool $callerIsHandler, string $contentType, string $status, bool $refPresent): void
+    {
+        if (!$callerIsHandler) {
+            throw new SiloKitException(ErrorCode::PolicyDenied);
+        }
+        if ($contentType !== 'image') {
+            throw ContractViolation::validation('Only an image has media to fetch.');
+        }
+        if ($status !== 'handed_on' || !$refPresent) {
+            throw new SiloKitException(ErrorCode::MediaUnavailable);
+        }
+    }
+
+    /** Rule channels.media-fetch: https, port 443, no user info, a host on the provider's list. */
+    public static function mediaUrlAllowed(string $provider, string $url): bool
+    {
+        $parts = parse_url($url);
+        if ($parts === false || ($parts['scheme'] ?? null) !== 'https' || isset($parts['user']) || isset($parts['pass'])
+            || (isset($parts['port']) && $parts['port'] !== 443) || !isset($parts['host']) || preg_match('/[\s\\\\]/', $url) === 1) {
+            return false;
+        }
+        $host = rtrim(strtolower($parts['host']), '.');
+        foreach (self::MEDIA_HOSTS[$provider] ?? [] as $allowed) {
+            if (str_starts_with($allowed, '.') ? (str_ends_with($host, $allowed) && \strlen($host) > \strlen($allowed)) : $host === $allowed) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Rule channels.media-fetch: the first URL and every redirect, at most three, each on the list.
+     *
+     * @param list<string> $chain
+     */
+    public static function assertMediaRedirects(string $provider, array $chain): void
+    {
+        if (\count($chain) - 1 > self::MEDIA_MAX_REDIRECTS) {
+            throw new SiloKitException(ErrorCode::MediaRefused);
+        }
+        foreach ($chain as $url) {
+            if (!self::mediaUrlAllowed($provider, $url)) {
+                throw new SiloKitException(ErrorCode::MediaRefused);
+            }
+        }
+    }
+
+    /** Rule channels.media-sniff: the image type the first bytes show, or null. */
+    public static function sniffImage(string $head): ?string
+    {
+        return match (true) {
+            str_starts_with($head, "\xFF\xD8\xFF") => 'image/jpeg',
+            str_starts_with($head, "\x89PNG\r\n\x1A\n") => 'image/png',
+            \strlen($head) >= 12 && str_starts_with($head, 'RIFF') && substr($head, 8, 4) === 'WEBP' => 'image/webp',
+            default => null,
+        };
+    }
+
+    /**
+     * Rule channels.media-sniff, once the bytes are read: within the cap, the claimed type, Meta's hash.
+     *
+     * @return array{content_type: string, size: int, sha256: string}
+     */
+    public static function mediaCheck(string $claimed, string $head, int $size, int $cap, string $sha256, ?string $expectedSha256 = null): array
+    {
+        $sniffed = self::sniffImage($head);
+        if ($size < 1 || $size > $cap || $sniffed === null || $sniffed !== $claimed
+            || ($expectedSha256 !== null && !hash_equals($expectedSha256, $sha256))) {
+            throw new SiloKitException(ErrorCode::MediaRefused);
+        }
+
+        return ['content_type' => $sniffed, 'size' => $size, 'sha256' => $sha256];
+    }
+
+    /**
+     * The sealed part of a Meta image: the media id and Meta's SHA-256 as hex (Meta may send Base64), or null.
+     *
+     * @return array{ref: string, sha256: ?string}|null
+     */
+    private static function metaImage(mixed $image): ?array
+    {
+        if (!\is_array($image) || !\in_array($image['mime_type'] ?? null, self::IMAGE_TYPES, true)) {
+            return null;
+        }
+        $ref = $image['id'] ?? null;
+        if (!\is_string($ref) || preg_match('/^[0-9]{1,32}$/D', $ref) !== 1) {
+            return null;
+        }
+        $digest = $image['sha256'] ?? null;
+        if ($digest === null) {
+            return ['ref' => $ref, 'sha256' => null];
+        }
+        if (!\is_string($digest)) {
+            return null;
+        }
+        if (preg_match('/^[0-9a-fA-F]{64}$/D', $digest) === 1) {
+            return ['ref' => $ref, 'sha256' => strtolower($digest)];
+        }
+        $raw = preg_match('#^[A-Za-z0-9+/]{43}=$#D', $digest) === 1 ? base64_decode($digest, true) : false;
+
+        return $raw !== false && \strlen($raw) === 32 ? ['ref' => $ref, 'sha256' => bin2hex($raw)] : null;
+    }
+
+    /**
+     * The sealed part of a Twilio image: its media URL, this account's and this message's, or null.
+     *
+     * @param array<string, string> $params
+     * @return array{ref: string, sha256: null}|null
+     */
+    private static function twilioImage(array $params): ?array
+    {
+        if (($params['NumMedia'] ?? null) !== '1' || !\in_array($params['MediaContentType0'] ?? null, self::IMAGE_TYPES, true)) {
+            return null;
+        }
+        $url = (string) ($params['MediaUrl0'] ?? '');
+        if (preg_match(self::TWILIO_MEDIA_URL, $url, $m) !== 1 || $m[1] !== ($params['AccountSid'] ?? null) || $m[2] !== ($params['MessageSid'] ?? null)) {
+            return null;
+        }
+
+        return ['ref' => $url, 'sha256' => null];
+    }
+
     /** @param array<string, mixed> $m */
     private static function metaContent(array $m): array
     {
@@ -314,6 +471,12 @@ final class ChannelRules
             $l = $m['location'];
 
             return ['type' => 'location', 'latitude' => $l['latitude'] + 0.0, 'longitude' => $l['longitude'] + 0.0, 'name' => isset($l['name']) ? (string) $l['name'] : null];
+        }
+
+        if ($type === 'image' && self::metaImage($m['image'] ?? null) !== null) {
+            $caption = (string) ($m['image']['caption'] ?? '');
+
+            return ['type' => 'image', 'content_type' => $m['image']['mime_type'], 'size' => null, 'caption' => $caption !== '' ? $caption : null];
         }
 
         return ['type' => 'unsupported', 'provider_type' => \is_string($type) && preg_match('/^[a-z_]{1,32}$/D', $type) === 1 ? $type : 'unknown'];

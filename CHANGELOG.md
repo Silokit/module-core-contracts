@@ -2,6 +2,13 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Images in over WhatsApp (D67, amendment v12.1.33).** Contracts pinned at `cf2f283` (`channels` 0.2.0).
+  `Channels::fetchMedia` returning `Channels\InboundMedia` (stream, sniffed type, size, SHA-256; closing deletes the
+  temporary copy; never serialized). `ChannelRules`: Meta's `image` and one Twilio image normalise to `image` content
+  with the provider's reference in a separate sealed `media` part; `assertMediaFetchable`, `mediaUrlAllowed`,
+  `assertMediaRedirects`, `sniffImage`, `mediaCheck`, `checkMaxImageBytes`; `IMAGE_TYPES`, `MEDIA_HOSTS`,
+  `*_MAX_IMAGE_BYTES`. `ErrorCode::MediaUnavailable` (409) and `MediaRefused` (422). Lifecycle `inbound-message` 0.2.0.
+
 - **Phone match (D66).** `PhoneAuthentication::matchPhone`: which of the caller's candidates holds a phone, or null.
   `AuthenticationRules::checkPhoneMatch`, `phoneMatchLimit`, `phoneMatch`; `PHONE_MATCH_*`; `LIMIT_WINDOWS` gains the
   three hourly `phone_match_*` windows; the authentication machines at 0.4.0. Contracts pinned at `7ecf939`.

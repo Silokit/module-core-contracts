@@ -121,4 +121,35 @@ final class ChannelsVectorsTest extends ContractsTestCase
             self::assertSame($c['fingerprint'], $r->fingerprint($key), $c['name']);
         }
     }
+
+    public function testMediaFetch(): void
+    {
+        foreach (self::v('media_fetches') as $c) {
+            [, $error] = self::attempt(static fn () => ChannelRules::assertMediaFetchable($c['caller_is_handler'], $c['content_type'], $c['status'], $c['ref_present']));
+            self::assertSame($c['error'] ?? null, $error, $c['name']);
+        }
+        foreach (self::v('media_hosts') as $c) {
+            self::assertSame($c['allowed'], ChannelRules::mediaUrlAllowed($c['provider'], $c['url']), $c['name']);
+        }
+        foreach (self::v('media_redirects') as $c) {
+            [, $error] = self::attempt(static fn () => ChannelRules::assertMediaRedirects($c['provider'], $c['chain']));
+            self::assertSame($c['error'] ?? null, $error, $c['name']);
+        }
+    }
+
+    public function testMediaSniff(): void
+    {
+        foreach (self::v('media_checks') as $c) {
+            [$out, $error] = self::attempt(static fn () => ChannelRules::mediaCheck($c['claimed'], (string) hex2bin($c['head_hex']), $c['size'], $c['cap'], $c['sha256'], $c['expected_sha256']));
+            isset($c['error']) ? self::assertSame($c['error'], $error, $c['name']) : self::assertSame($c['result'], $out, $c['name']);
+        }
+        foreach (self::v('media_settings') as $c) {
+            [, $error] = self::attempt(static fn () => ChannelRules::checkMaxImageBytes($c['max_image_bytes']));
+            self::assertSame($c['valid'] ? null : 'VALIDATION_FAILED', $error, $c['name']);
+        }
+        $settings = self::json('schemas/channels/settings.schema.json')['properties']['max_image_bytes'];
+        self::assertSame([$settings['minimum'], $settings['maximum'], $settings['default']],
+            [ChannelRules::MIN_MAX_IMAGE_BYTES, ChannelRules::MAX_MAX_IMAGE_BYTES, ChannelRules::DEFAULT_MAX_IMAGE_BYTES]);
+        self::assertSame(self::json('schemas/channels/inbound-media.schema.json')['properties']['content_type']['enum'], ChannelRules::IMAGE_TYPES);
+    }
 }

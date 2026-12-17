@@ -37,6 +37,8 @@ enum ErrorCode: string
     case ModuleIncompatible = 'MODULE_INCOMPATIBLE';
     case ModuleUntrusted = 'MODULE_UNTRUSTED';
     case WebhookRejected = 'WEBHOOK_REJECTED';
+    case MediaUnavailable = 'MEDIA_UNAVAILABLE';
+    case MediaRefused = 'MEDIA_REFUSED';
     case StorageUnavailable = 'STORAGE_UNAVAILABLE';
     case RateLimited = 'RATE_LIMITED';
     case SplitNotSupported = 'SPLIT_NOT_SUPPORTED';
@@ -58,9 +60,9 @@ enum ErrorCode: string
             self::ResourceNotFound => 404,
             self::IdempotencyConflict, self::IdempotencyInProgress, self::InvalidTransition,
             self::ConcurrencyConflict, self::ProviderOutcomeUnknown, self::ReceivableOverdue, self::PayoutBasisPaid, self::WhatsAppWindowClosed,
-            self::RecipientUnavailable => 409,
+            self::RecipientUnavailable, self::MediaUnavailable => 409,
             self::InsufficientFunds, self::CurrencyMismatch, self::LedgerUnbalanced,
-            self::EvidenceInsufficient, self::ModuleIncompatible, self::SplitNotSupported, self::PayeeAccountRequired => 422,
+            self::EvidenceInsufficient, self::ModuleIncompatible, self::SplitNotSupported, self::PayeeAccountRequired, self::MediaRefused => 422,
             self::Frozen => 423,
             self::RateLimited => 429,
             self::SiloContextUnverified, self::InternalError => 500,
