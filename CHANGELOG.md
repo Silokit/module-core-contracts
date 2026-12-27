@@ -2,6 +2,11 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Phones erased last (D68, contracts `6bd431b`).** `PersonEraser::HUB_FINAL`: erasers that run once every tombstone
+  is applied, with a Hub subject. `ErasureSubject` gains an optional `addresses` argument (list of `Recipient`; Silo
+  subjects only; sensitive). New interface `Identity\ErasureAddresses`, which module-auth implements, gives a
+  PERSON's phones and recovery email to Core before a Silo tombstone is applied. 151/151.
+
 - **Erasing a PERSON (D68, contracts identity 1.0.0-rc.4, module 1.0.0-rc.3).** `Identity\PersonEraser`,
   `ProvidesPersonErasers`, `ErasureSubject`, `ErasureReport`, `PersonFinancialPosition` (the money guards per
   PERSONA, for module-ecommerce), `ErasureRules` (order, guards, status, overdue) against the contracts vectors.

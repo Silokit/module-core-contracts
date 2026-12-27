@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SiloKit\Contracts\Identity;
 
+use SiloKit\Contracts\Communications\Recipient;
 use SiloKit\Contracts\Identifier\Id;
 use SiloKit\Contracts\Identifier\IdType;
 use SiloKit\Contracts\Identifier\SiloId;
@@ -14,7 +15,12 @@ use SiloKit\Contracts\Identifier\SiloId;
  */
 final class ErasureSubject
 {
-    /** @param list<Id> $personaIds */
+    /**
+     * @param list<Id> $personaIds
+     * @param list<Recipient> $addresses for a Silo subject, the PERSON's phones (as sms and whatsapp recipients) and
+     *     recovery email that module-auth still holds (ErasureAddresses), so that a Silo eraser can match what it keeps
+     *     only by an address's fingerprint. Never stored, logged or reported.
+     */
     public function __construct(
         public readonly Id $personId,
         public readonly Id $tombstoneId,
@@ -22,6 +28,7 @@ final class ErasureSubject
         public readonly ?SiloId $siloId,
         public readonly array $personaIds,
         public readonly string $retentionPlanRef,
+        #[\SensitiveParameter] public readonly array $addresses = [],
     ) {
         if ($personId->type !== IdType::Person || $tombstoneId->type !== IdType::Tombstone) {
             throw new \InvalidArgumentException('An erasure subject names a PERSON and a tombstone.');
@@ -34,8 +41,13 @@ final class ErasureSubject
                 throw new \InvalidArgumentException('PERSONA ids only.');
             }
         }
-        if ($scope === PersonEraser::HUB && $personaIds !== []) {
-            throw new \InvalidArgumentException('A Hub subject carries no PERSONAs.');
+        if ($scope === PersonEraser::HUB && ($personaIds !== [] || $addresses !== [])) {
+            throw new \InvalidArgumentException('A Hub subject carries no PERSONAs and no addresses.');
+        }
+        foreach ($addresses as $a) {
+            if (!$a instanceof Recipient) {
+                throw new \InvalidArgumentException('Addresses are recipients.');
+            }
         }
     }
 

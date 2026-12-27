@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SiloKit\Contracts\Tests\Conformance;
 
+use SiloKit\Contracts\Communications\Recipient;
 use SiloKit\Contracts\Error\ErrorCode;
 use SiloKit\Contracts\Identifier\Id;
 use SiloKit\Contracts\Identifier\IdType;
@@ -45,5 +46,16 @@ final class IdentityVectorsTest extends ContractsTestCase
 
         $this->expectException(\InvalidArgumentException::class);
         new ErasureSubject(Id::generate(IdType::Person), Id::generate(IdType::Tombstone), PersonEraser::HUB, SiloId::of('SILO-ZA'), [], 'plan');
+    }
+
+    /** Addresses reach Silo erasers only (D68, settled while building: phones erased last). */
+    public function testOnlyASiloSubjectCarriesAddresses(): void
+    {
+        $phone = Recipient::of('whatsapp', '+27821234511');
+        $silo = new ErasureSubject(Id::generate(IdType::Person), Id::generate(IdType::Tombstone), PersonEraser::SILO, SiloId::of('SILO-ZA'), [], 'plan', [$phone]);
+        self::assertSame([$phone], $silo->addresses);
+        self::assertSame('hub_final', PersonEraser::HUB_FINAL);
+        $this->expectException(\InvalidArgumentException::class);
+        new ErasureSubject(Id::generate(IdType::Person), Id::generate(IdType::Tombstone), PersonEraser::HUB, null, [], 'plan', [$phone]);
     }
 }
