@@ -23,7 +23,9 @@ final class ApplicationRules
         'platform', 'security', 'storage', 'workflow',
     ];
     /** Core functions an application migration may call, on its own tables. */
-    public const CORE_FUNCTIONS = ['silokit_current_silo', 'silokit_protect_table', 'silokit_append_only'];
+    public const CORE_FUNCTIONS = ['silokit_current_silo', 'silokit_protect_table', 'silokit_append_only', 'silokit_append_only_expires'];
+    /** Rule application.append-only, expiry (D70): an expiring append-only table keeps its rows at least this long, in seconds. */
+    public const APPEND_ONLY_MIN_KEEP = 7 * 86400;
 
     private const NAME = '((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\.(?:"[^"]+"|[A-Za-z_][\w$]*))*)';
     private const FORBIDDEN_KINDS = ['SCHEMA', 'EXTENSION', 'ROLE'];
@@ -76,7 +78,7 @@ final class ApplicationRules
                 $found['outside:' . $name] = true;
             }
         }
-        preg_match_all("/\\b(silokit_protect_table|silokit_append_only)\\s*\\(\\s*'([^']*)'/i", $text, $calls, PREG_SET_ORDER);
+        preg_match_all("/\\b(silokit_protect_table|silokit_append_only_expires|silokit_append_only)\\s*\\(\\s*'([^']*)'/i", $text, $calls, PREG_SET_ORDER);
         foreach ($calls as $m) {
             if (!str_starts_with(self::object($m[2]), $prefix)) {
                 $found['outside:' . self::object($m[2])] = true;
@@ -98,6 +100,33 @@ final class ApplicationRules
         sort($out, SORT_STRING);
 
         return $out;
+    }
+
+    /**
+     * `silokit_append_only_expires` on a table (D70): `keep` is at least 7 days, and a table already marked only
+     * lengthens it ($oldKeep null when it is not marked yet). Periods in seconds.
+     *
+     * @throws ContractViolation VALIDATION_FAILED
+     */
+    public static function appendOnlyKeepChange(?int $oldKeep, int $newKeep): int
+    {
+        if ($newKeep < self::APPEND_ONLY_MIN_KEEP) {
+            throw ContractViolation::validation('An expiring append-only table keeps its rows at least 7 days.');
+        }
+        if ($oldKeep !== null && $newKeep < $oldKeep) {
+            throw ContractViolation::validation('An expiring append-only table\'s period can be lengthened, never shortened.');
+        }
+
+        return $newKeep;
+    }
+
+    /**
+     * The append-only guard on DELETE (D70): only a row of a marked table, while Core's AppendOnlyExpiry has set
+     * `silokit.expiring` to that table, and older than `keep` seconds. UPDATE and TRUNCATE are always refused.
+     */
+    public static function appendOnlyDeleteAllowed(bool $tableMarked, ?string $expiringTable, string $table, int $rowAge, ?int $keep): bool
+    {
+        return $tableMarked && $expiringTable === $table && $keep !== null && $rowAge > $keep;
     }
 
     /**

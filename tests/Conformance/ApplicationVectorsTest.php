@@ -62,4 +62,18 @@ final class ApplicationVectorsTest extends ContractsTestCase
             self::assertSame(!$c['valid'], self::refused(fn () => A::checkEvent($c['id'], $c['event_type'], $c['producer'], $catalog)), $c['name']);
         }
     }
+
+    public function testAppendOnlyKeepChanges(): void
+    {
+        foreach (self::$v['keep_changes'] as $c) {
+            self::assertSame(!$c['valid'], self::refused(fn () => A::appendOnlyKeepChange($c['old'], $c['new'])), $c['name']);
+        }
+    }
+
+    public function testAppendOnlyExpiryDeletes(): void
+    {
+        foreach (self::$v['expiry_deletes'] as $c) {
+            self::assertSame($c['allowed'], A::appendOnlyDeleteAllowed($c['marked'], $c['expiring'], $c['table'], $c['row_age'], $c['keep']), $c['name']);
+        }
+    }
 }
