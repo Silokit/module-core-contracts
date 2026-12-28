@@ -138,7 +138,7 @@ final class Machines
                 ['notified', 'confirmed', 'provider_confirmed', 'amended:F3', ['compensating_journal']],
                 ['notified', 'rejected', 'provider_rejected', 'amended:F3', ['unblock']],
             ]),
-            'policy-document' => self::m('policy-document', '1.0.0-rc.2', 'proposed', ['superseded', 'rejected'],
+            'policy-document' => self::m('policy-document', '1.0.0-rc.3', 'proposed', ['superseded', 'rejected'],
                 ['proposed', 'active', 'superseded', 'rejected'], [
                     ['proposed', 'active', 'activate', 'contract-author', ['change_authorized_for_digest', 'version_above_active', 'replaces_active_in_same_transaction']],
                     ['proposed', 'rejected', 'reject', 'contract-author'],

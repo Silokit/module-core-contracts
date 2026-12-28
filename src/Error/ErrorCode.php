@@ -13,6 +13,7 @@ enum ErrorCode: string
     case ValidationFailed = 'VALIDATION_FAILED';
     case Unauthenticated = 'UNAUTHENTICATED';
     case PolicyDenied = 'POLICY_DENIED';
+    case FieldWithheld = 'FIELD_WITHHELD';
     case PersonaInvalid = 'PERSONA_INVALID';
     case SiloAccessDenied = 'SILO_ACCESS_DENIED';
     case SiloSuspended = 'SILO_SUSPENDED';
@@ -56,7 +57,7 @@ enum ErrorCode: string
         return match ($this) {
             self::ValidationFailed, self::IdempotencyKeyRequired, self::WebhookRejected => 400,
             self::Unauthenticated, self::AssuranceRequired => 401,
-            self::PolicyDenied, self::PersonaInvalid, self::SiloAccessDenied, self::SiloSuspended,
+            self::PolicyDenied, self::FieldWithheld, self::PersonaInvalid, self::SiloAccessDenied, self::SiloSuspended,
             self::RealMoneyBlocked, self::ModuleUntrusted => 403,
             self::ResourceNotFound => 404,
             self::IdempotencyConflict, self::IdempotencyInProgress, self::InvalidTransition,

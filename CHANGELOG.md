@@ -2,6 +2,10 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Field disclosure by viewer (D71, contracts 340dd1f).** `Policy\Viewer` (a relation and an optional PERSON),
+  `PolicyRequest::$viewer`, `PolicyDecision::$fields`, `$withheld` and `discloses()`, the `Policy\Disclosure` port,
+  and `ErrorCode::FieldWithheld` (403). The policy-document machine is at 1.0.0-rc.3.
+
 - **Phones erased last (D68, contracts `6bd431b`).** `PersonEraser::HUB_FINAL`: erasers that run once every tombstone
   is applied, with a Hub subject. `ErasureSubject` gains an optional `addresses` argument (list of `Recipient`; Silo
   subjects only; sensitive). New interface `Identity\ErasureAddresses`, which module-auth implements, gives a

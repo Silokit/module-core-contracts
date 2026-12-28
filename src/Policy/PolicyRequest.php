@@ -16,6 +16,8 @@ final class PolicyRequest
         public readonly string $resourceType,
         public readonly ?string $resourceId,
         public readonly array $attributes = [],
+        /** D71: who the data will be shown to; null is the application's own processing. */
+        public readonly ?Viewer $viewer = null,
     ) {
     }
 }
