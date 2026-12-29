@@ -44,6 +44,7 @@ enum IdType: string
     case PaymentIntent = 'payment-intent';
     case PaymentTransaction = 'payment-transaction';
     case PayeeAccount = 'payee-account';
+    case PayerAccount = 'payer-account';
     case Payout = 'payout';
     case Persona = 'persona';
     case Person = 'person';
@@ -76,7 +77,7 @@ enum IdType: string
             self::FeeEntitlement => 'fee_', self::FeeRule => 'fer_', self::Freeze => 'frz_', self::Gig => 'gig_', self::GigApplication => 'gap_', self::InboundMessage => 'inb_',
             self::Journal => 'jnl_', self::Message => 'msg_', self::ModuleInstallation => 'mdi_', self::Operation => 'opr_',
             self::Order => 'ord_', self::PaymentIntent => 'pin_', self::PaymentTransaction => 'ptx_',
-            self::PayeeAccount => 'pya_', self::Payout => 'pot_', self::Persona => 'psn_', self::Person => 'per_', self::Policy => 'pol_',
+            self::PayeeAccount => 'pya_', self::PayerAccount => 'pyr_', self::Payout => 'pot_', self::Persona => 'psn_', self::Person => 'per_', self::Policy => 'pol_',
             self::Product => 'prd_', self::ProviderAccount => 'pac_', self::ProviderFeePolicy => 'pfp_', self::ReadinessReport => 'rdy_', self::Receivable => 'rcb_', self::Reconciliation => 'rcn_',
             self::Recovery => 'rcv_', self::Refund => 'rfd_', self::Request => 'req_', self::Review => 'rvw_',
             self::ServicePrincipal => 'spn_', self::SettingVersion => 'stv_', self::SplitShare => 'shr_', self::StorageObject => 'obj_', self::Tombstone => 'tmb_', self::Wallet => 'wal_',

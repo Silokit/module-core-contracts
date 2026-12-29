@@ -26,7 +26,7 @@ final class Machines
     {
         $all = [];
         foreach (['silo', 'idempotency-record', 'module-installation', 'outbox-message', 'freeze', 'order', 'escrow',
-            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object', 'message', 'inbound-message', 'split-share',
+            'escrow-leg', 'dispute', 'payment-intent', 'refund', 'payout', 'provider-reversal', 'webhook-event', 'policy-document', 'storage-object', 'message', 'inbound-message', 'split-share', 'payer-account',
             'challenge', 'session', 'account-recovery', 'passkey'] as $name) {
             $all[$name] = self::get($name);
         }
@@ -118,7 +118,7 @@ final class Machines
                 ['open', 'withdrawn', 'withdraw', 'amended:F9'],
                 ['under_resolution', 'withdrawn', 'withdraw', 'amended:F9'],
             ]),
-            'payment-intent' => self::m('payment-intent', '0.5.0', 'created', ['verified', 'failed', 'cancelled', 'expired'],
+            'payment-intent' => self::m('payment-intent', '0.6.0', 'created', ['verified', 'failed', 'cancelled', 'expired'],
                 ['created', 'pending', 'cancelled', 'expired', 'verified', 'failed', 'unknown'], [
                     ['created', 'pending', 'submitted', 'contract-author'],
                     ['created', 'cancelled', 'cancel', 'contract-author', self::NO_FUNDS],
@@ -145,7 +145,7 @@ final class Machines
                     ['active', 'superseded', 'supersede', 'contract-author', ['replacement_activated_in_same_transaction']],
                 ]),
             // D56: a payee's share of a split collection, the payee's money at the provider.
-            'split-share' => self::m('split-share', '0.5.0', 'pending', ['settled', 'reversed', 'cancelled'],
+            'split-share' => self::m('split-share', '0.6.0', 'pending', ['settled', 'reversed', 'cancelled'],
                 ['pending', 'held', 'releasing', 'settling', 'settled', 'reversing', 'reversed', 'cancelled'], [
                     ['pending', 'held', 'collected', 'approved', ['share_has_hold', 'provider_holds_and_releases_by_api']],
                     ['pending', 'settling', 'collected', 'approved', ['share_without_hold_or_provider_cannot_hold']],
@@ -158,6 +158,12 @@ final class Machines
                     ['reversing', 'reversed', 'refund_succeeded', 'approved'],
                     ['reversing', 'held', 'refund_failed', 'approved', ['definite_failure']],
                 ]),
+            // D75: a PERSONA's link to an account they hold at a provider; the money and balance stay there.
+            'payer-account' => self::m('payer-account', '0.6.0', 'linking', ['refused', 'unlinked'], ['linking', 'linked', 'refused', 'unlinked'], [
+                ['linking', 'linked', 'link_confirmed', 'approved', ['provider_api_confirms_link', 'one_linked_per_provider']],
+                ['linking', 'refused', 'link_refused', 'approved'],
+                ['linked', 'unlinked', 'unlink', 'approved', ['person_or_erasure']],
+            ]),
             'storage-object' => self::m('storage-object', '0.1.0', 'stored', ['deleted'], ['stored', 'deleting', 'deleted'], [
                 ['stored', 'deleting', 'delete', 'contract-author', ['not_retained']],
                 ['deleting', 'deleted', 'content_removed', 'contract-author', ['provider_confirmed_removal']],
@@ -296,7 +302,7 @@ final class Machines
     /** Refund and payout share one shape: request -> reserve/authorize -> submit -> outcome. */
     private static function moneyOut(string $name, string $held, string $trigger): StateMachine
     {
-        return self::m($name, '0.5.0', 'requested', ['succeeded', 'failed', 'cancelled'],
+        return self::m($name, '0.6.0', 'requested', ['succeeded', 'failed', 'cancelled'],
             ['requested', $held, 'cancelled', 'submitted', 'succeeded', 'failed', 'unknown'], [
                 ['requested', $held, $trigger, 'contract-author', self::MONEY_OUT],
                 ['requested', 'cancelled', 'cancel', 'contract-author'],

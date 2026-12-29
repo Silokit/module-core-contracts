@@ -2,6 +2,13 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **D75: linked payer accounts** (amendment v12.1.40, contracts 325ea72, `payment` 0.6.0; Rankini R29):
+  - `IdType::PayerAccount` (`pyr_`);
+  - the `PayerAccounts` port: startLink, completeLink (read from the provider), payerAccount, linked, balance (read
+    live, never stored), unlink and options (the provider's own top-up and cash-out);
+  - `SplitCollections::createIntent()` takes an optional `$payerAccountId`, collected by the provider's push;
+  - lifecycle `payer-account`; the payment machines go to 0.6.0.
+
 - **D73: `AgentDelegations::clients()`**, for the Admin's agent list (AG1, AG7): the agent clients, newest first, optionally
   of one status, each with the number of people holding a live delegation and when one was last used.
 

@@ -38,13 +38,16 @@ interface SplitCollections
      * open receivables (rule receivable.netting). No provider call.
      *
      * @param list<array{payee_account_id: Id, amount: Money, hold: bool}> $shares
+     * @param Id|null $payerAccountId D75 P4: collect from this linked payer account (it must be linked, at the same
+     *        provider and provider account); the payer approves on their own channel, no redirect. Null: checkout.
      */
     public function createIntent(WorkTransaction $tx, SiloContext $operator, ServiceRef $service, Money $amount, string $provider, Id $providerAccountId,
-        array $shares, IdempotencyKey $key): array;
+        array $shares, IdempotencyKey $key, ?Id $payerAccountId = null): array;
 
     /**
      * Starts the collection at the provider with its split. For a provider whose payer pays on the provider's own
-     * page, the result carries `redirect_url`.
+     * page, the result carries `redirect_url`. An intent with a payer account (D75 P4) is collected by the provider's
+     * push to the payer, and `redirect_url` is null.
      *
      * @param array{email?: string, return_url?: string} $payer what the provider's checkout needs
      * @return array{payment_intent_id: string, provider_reference: string, redirect_url: string|null}
