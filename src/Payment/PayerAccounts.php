@@ -58,6 +58,16 @@ interface PayerAccounts
     public function unlink(SiloContext $person, Id $payerAccountId): array;
 
     /**
+     * Settled while building (amendment v12.1.40 §5): how many payer accounts the Silo has, by provider and status, for
+     * the application's own Admins. A count only: no PERSONA, no account, no balance. A service principal asks, never a
+     * person or an agent; Policy decides COUNT on `payer_account` (not sensitive).
+     *
+     * @return list<array{provider: string, status: string, count: int}> ordered by provider, then status
+     * @throws \SiloKit\Contracts\Error\SiloKitException POLICY_DENIED
+     */
+    public function counts(SiloContext $operator): array;
+
+    /**
      * P6, P8: the provider's own top-up and cash-out links or instructions, for the application to show; null when
      * the provider links no payer accounts.
      *

@@ -2,6 +2,10 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **D75 amendment §5: `PayerAccounts::counts()`**, a service principal's count of the Silo's payer accounts by provider
+  and status, for an application's Admins (Rankini R29 step 3). No PERSONA, account or balance; Policy `COUNT` on
+  `payer_account`. 165/165.
+
 - **D75: linked payer accounts** (amendment v12.1.40, contracts 325ea72, `payment` 0.6.0; Rankini R29):
   - `IdType::PayerAccount` (`pyr_`);
   - the `PayerAccounts` port: startLink, completeLink (read from the provider), payerAccount, linked, balance (read
