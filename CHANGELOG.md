@@ -2,6 +2,9 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **D73: `AuthenticatedRequest` carries an optional `delegation`** (the `PolicyDelegation` verifyAgentAccess resolved), so Core's
+  Silo resolution builds an agent's context with it; `security` then names it. 164/164.
+
 - **Agents acting for a person, and MCP (D73, contracts 9e02415).**
   - Context:
     - `InitiatedVia::Agent` and `AuthenticationAssurance::Delegated`;
