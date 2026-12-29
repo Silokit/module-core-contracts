@@ -26,7 +26,8 @@ interface PayerAccounts
      * P2: starts linking. The payer signs in or consents on the provider's own page; nothing is linked until
      * completeLink() has read the result from the provider's API.
      *
-     * @return array{payer_account_id: string, redirect_url: string}
+     * @return array{payer_account_id: string, redirect_url: string|null} redirect_url null: the link was started
+     *         before with this key (open it from the payer account)
      * @throws \SiloKit\Contracts\Error\SiloKitException VALIDATION_FAILED (the provider links no payer accounts),
      *         POLICY_DENIED, REAL_MONEY_BLOCKED
      */
