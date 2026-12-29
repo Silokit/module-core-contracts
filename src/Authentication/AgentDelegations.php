@@ -20,6 +20,16 @@ use SiloKit\Contracts\Policy\PolicyDelegation;
 interface AgentDelegations
 {
     /**
+     * The scopes the application declares, for its consent page (AG2, AG4); empty when agents are not configured.
+     *
+     * @return list<DelegationScope>
+     */
+    public function scopes(): array;
+
+    /** AG3: the longest a delegation may last here, in days (at most 30). */
+    public function maxDays(): int;
+
+    /**
      * AG1: an agent registers itself (RFC 7591, a public client) and starts `unverified`.
      *
      * @param array<string, mixed> $request contracts authentication/agent-client-registration-request

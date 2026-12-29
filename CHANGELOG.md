@@ -2,6 +2,9 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **D73: `AgentDelegations::scopes()` and `maxDays()`**, for the application's consent page (the bundle's
+  `Agents\AgentAuthorization`): the declared scopes with their sentences, and the longest a delegation may last.
+
 - **D73: `AuthenticatedRequest` carries an optional `delegation`** (the `PolicyDelegation` verifyAgentAccess resolved), so Core's
   Silo resolution builds an agent's context with it; `security` then names it. 164/164.
 
