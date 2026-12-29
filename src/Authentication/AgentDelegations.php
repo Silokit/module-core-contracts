@@ -50,6 +50,16 @@ interface AgentDelegations
     public function setClientStatus(SiloContext $admin, Id $agentClientId, AgentClientStatus $status, ?string $reason): array;
 
     /**
+     * AG1, AG7: the installation's agent clients for its Admin, newest first, optionally only those of one status. Each
+     * says how many people hold a live delegation to it and when one was last used.
+     *
+     * @param int $limit 1 to 500
+     * @return list<array{client: array<string, mixed>, people: int, last_used_at: string|null}> client: contracts authentication/agent-client
+     * @throws \SiloKit\Contracts\Error\SiloKitException POLICY_DENIED, VALIDATION_FAILED (a limit out of range)
+     */
+    public function clients(SiloContext $admin, ?AgentClientStatus $status = null, int $limit = 100): array;
+
+    /**
      * AG2: the signed-in person, on the application's own consent page, allows the agent the scopes it asked for. The
      * delegation is made now; the authorization code returned is single use, bound to the PKCE challenge and the
      * redirect URI, and short-lived.

@@ -2,6 +2,9 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **D73: `AgentDelegations::clients()`**, for the Admin's agent list (AG1, AG7): the agent clients, newest first, optionally
+  of one status, each with the number of people holding a live delegation and when one was last used.
+
 - **D73: `AgentDelegations::scopes()` and `maxDays()`**, for the application's consent page (the bundle's
   `Agents\AgentAuthorization`): the declared scopes with their sentences, and the longest a delegation may last.
 
