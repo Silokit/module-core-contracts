@@ -2,12 +2,12 @@
 
 ## Unreleased (0.1.0-dev)
 
-- **Agents acting for a person, and MCP (D73, contracts 0ecb3ba).**
+- **Agents acting for a person, and MCP (D73, contracts 9e02415).**
   - Context:
     - `InitiatedVia::Agent` and `AuthenticationAssurance::Delegated`;
     - `SecurityContext` gains `agentClientId` and `delegationId` (both, and `delegated`, exactly when `agent`) and
       `withAgent()`; `toContract()` adds them only for agents, so earlier hashes are unchanged;
-    - `SiloContext::forAgent()`, for Core only.
+    - `SiloContext::forAgent(PolicyDelegation)`, for Core only, and `SiloContext::$delegation`, the live delegation verified with the token, so Policy needs no lookup.
   - Ids: `IdType::AgentClient` (`agc_`) and `Delegation` (`dlg_`).
   - Authentication: `AgentClientStatus` and `DelegationRevokeReason`; `DelegationScope`, which refuses a
     never-delegable cover; `DelegationRules` (the never-delegable list, the 30-day window, liveness,

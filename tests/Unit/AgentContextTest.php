@@ -33,7 +33,10 @@ final class AgentContextTest extends TestCase
             new SecurityContext(null, 'dev-1', AuthenticationAssurance::SingleFactor, RiskLevel::Low), ['client'], 'za', new \DateTimeImmutable());
         $client = Id::generate(IdType::AgentClient);
         $delegation = Id::generate(IdType::Delegation);
-        $a = $c->forAgent($client, $delegation);
+        $d = new PolicyDelegation($client, $delegation, AgentClientStatus::Unverified, ['rankini:orders'], [['action' => 'READ', 'resource_type' => 'order']]);
+        $a = $c->forAgent($d);
+        self::assertSame($d, $a->delegation);
+        self::assertNull($c->delegation);
         self::assertSame([InitiatedVia::Agent, AuthenticationAssurance::Delegated, $client, $delegation],
             [$a->security->initiatedVia, $a->security->assurance, $a->security->agentClientId, $a->security->delegationId]);
         self::assertSame([$c->principal, $c->roles, $c->siloId], [$a->principal, $a->roles, $a->siloId], 'the actor stays the person');
@@ -66,6 +69,11 @@ final class AgentContextTest extends TestCase
         self::assertTrue($refused(static fn () => new SecurityContext(null, null, AuthenticationAssurance::Delegated, RiskLevel::Low, InitiatedVia::Agent, $dlg, $agc)),
             'agc_ and dlg_ in their places');
         $agent = (new SecurityContext(null, null, AuthenticationAssurance::SingleFactor, RiskLevel::Low))->withAgent($agc, $dlg);
+        $other = new PolicyDelegation(Id::generate(IdType::AgentClient), $dlg, AgentClientStatus::Verified, ['rankini:orders'], []);
+        self::assertTrue($refused(static fn () => new SiloContext(SiloId::of('SILO-RANKINI-ZA'), Principal::persona(Id::generate(IdType::Person), Id::generate(IdType::Persona)),
+            Id::generate(IdType::Request), Id::generate(IdType::Correlation), $agent, [], 'za', new \DateTimeImmutable(), $other)), 'the delegation the context names');
+        self::assertTrue($refused(static fn () => new SiloContext(SiloId::of('SILO-RANKINI-ZA'), Principal::persona(Id::generate(IdType::Person), Id::generate(IdType::Persona)),
+            Id::generate(IdType::Request), Id::generate(IdType::Correlation), $agent, [], 'za', new \DateTimeImmutable())), 'an agent context carries its delegation');
         self::assertTrue($refused(static fn () => $agent->withInitiatedVia(InitiatedVia::Direct)), 'an agent request stays one');
     }
 

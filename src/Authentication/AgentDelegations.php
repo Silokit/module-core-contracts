@@ -10,8 +10,8 @@ use SiloKit\Contracts\Policy\PolicyDelegation;
 
 /**
  * Agents acting for a person (D73 AG1–AG8; contracts `authentication` 0.5.0; rule authentication.delegation).
- * module-auth implements it in the Hub beside sessions; the bundle's OAuth endpoints and consent page call it, and
- * Core's Policy decision point calls forPolicy() for every agent request.
+ * module-auth implements it in the Hub beside sessions (v12.1.38 §7); the bundle's OAuth endpoints and consent page
+ * call it, and Core verifies every agent token with it before building the request's context.
  *
  * The application declares its scopes (DelegationScope) to module-auth; nothing here grants a never-delegable
  * action (AG5). Codes, verifiers and tokens are #[\SensitiveParameter] and never logged (rule
@@ -62,12 +62,14 @@ interface AgentDelegations
     public function refresh(SiloContext $integration, #[\SensitiveParameter] string $refreshToken): array;
 
     /**
-     * An agent token, checked live: its delegation active (AG3), its client not blocked.
+     * An agent token, checked live on every request (AG3): its delegation not revoked or expired, its client not
+     * blocked. Core builds the request's context with SiloContext::forAgent() from the delegation returned, so Policy
+     * needs no lookup of its own (policy.agent-client).
      *
-     * @return array<string, mixed> contracts authentication/access-claims, with `act` and `scp`
+     * @return array{claims: array<string, mixed>, delegation: PolicyDelegation} contracts authentication/access-claims, with `act` and `scp`
      * @throws \SiloKit\Contracts\Error\SiloKitException UNAUTHENTICATED
      */
-    public function verifyAgentAccess(#[\SensitiveParameter] string $accessToken): array;
+    public function verifyAgentAccess(SiloContext $integration, #[\SensitiveParameter] string $accessToken): array;
 
     /** AG7: a person's delegations, newest first. @return list<array<string, mixed>> contracts authentication/delegation */
     public function delegations(SiloContext $caller, Id $personId): array;
@@ -75,9 +77,4 @@ interface AgentDelegations
     /** AG7: ends a delegation at once. @return array<string, mixed> contracts authentication/delegation */
     public function revoke(SiloContext $caller, Id $delegationId, DelegationRevokeReason $reason): array;
 
-    /**
-     * For Core's Policy decision point: the live delegation behind a context with `initiated_via: agent`, or null when
-     * it has ended (the request is then denied `delegation_missing`).
-     */
-    public function forPolicy(SiloContext $context): ?PolicyDelegation;
 }
