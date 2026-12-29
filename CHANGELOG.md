@@ -2,6 +2,21 @@
 
 ## Unreleased (0.1.0-dev)
 
+- **Agents acting for a person, and MCP (D73, contracts 0ecb3ba).**
+  - Context:
+    - `InitiatedVia::Agent` and `AuthenticationAssurance::Delegated`;
+    - `SecurityContext` gains `agentClientId` and `delegationId` (both, and `delegated`, exactly when `agent`) and
+      `withAgent()`; `toContract()` adds them only for agents, so earlier hashes are unchanged;
+    - `SiloContext::forAgent()`, for Core only.
+  - Ids: `IdType::AgentClient` (`agc_`) and `Delegation` (`dlg_`).
+  - Authentication: `AgentClientStatus` and `DelegationRevokeReason`; `DelegationScope`, which refuses a
+    never-delegable cover; `DelegationRules` (the never-delegable list, the 30-day window, liveness,
+    `policy.agent-client`'s precheck, refusal codes); and the `AgentDelegations` port, for module-auth.
+  - Policy: `PolicyDelegation`.
+  - MCP: `Mcp\Tool` (rule `mcp.tool-registration`) and `Mcp\ToolEffect`.
+  - Errors: `ErrorCode::ScopeNotGranted` (403). An agent ranks below every factor in `AuthenticationRules`.
+  - Machine versions: policy-document 1.0.0-rc.4; challenge, session, account-recovery and passkey 0.5.0. 164/164.
+
 - **Field disclosure by viewer (D71, contracts 340dd1f).** `Policy\Viewer` (a relation and an optional PERSON),
   `PolicyRequest::$viewer`, `PolicyDecision::$fields`, `$withheld` and `discloses()`, the `Policy\Disclosure` port,
   and `ErrorCode::FieldWithheld` (403). The policy-document machine is at 1.0.0-rc.3.

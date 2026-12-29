@@ -138,7 +138,7 @@ final class Machines
                 ['notified', 'confirmed', 'provider_confirmed', 'amended:F3', ['compensating_journal']],
                 ['notified', 'rejected', 'provider_rejected', 'amended:F3', ['unblock']],
             ]),
-            'policy-document' => self::m('policy-document', '1.0.0-rc.3', 'proposed', ['superseded', 'rejected'],
+            'policy-document' => self::m('policy-document', '1.0.0-rc.4', 'proposed', ['superseded', 'rejected'],
                 ['proposed', 'active', 'superseded', 'rejected'], [
                     ['proposed', 'active', 'activate', 'contract-author', ['change_authorized_for_digest', 'version_above_active', 'replaces_active_in_same_transaction']],
                     ['proposed', 'rejected', 'reject', 'contract-author'],
@@ -197,13 +197,13 @@ final class Machines
                     ['verified', 'recorded_no_effect', 'stale_or_informational', 'contract-author'],
                     ['quarantined', 'received', 'operator_reprocess', 'contract-author', ['policy_allow', 'all_checks_rerun']],
                 ]),
-            'challenge' => self::m('challenge', '0.4.0', 'issued', ['verified', 'failed', 'expired'],
+            'challenge' => self::m('challenge', '0.5.0', 'issued', ['verified', 'failed', 'expired'],
                 ['issued', 'verified', 'failed', 'expired'], [
                     ['issued', 'verified', 'verify', 'contract-author', ['code_matches', 'not_expired']],
                     ['issued', 'failed', 'verify', 'contract-author', ['code_wrong', 'no_attempts_left']],
                     ['issued', 'expired', 'expire', 'contract-author', ['past_expires_at']],
                 ]),
-            'session' => self::m('session', '0.4.0', 'pending_confirmation', ['revoked', 'expired'],
+            'session' => self::m('session', '0.5.0', 'pending_confirmation', ['revoked', 'expired'],
                 ['pending_confirmation', 'active', 'revoked', 'expired'], [
                     ['pending_confirmation', 'active', 'answered_yes', 'contract-author', ['answered_from_trusted_session']],
                     ['pending_confirmation', 'active', 'start', 'contract-author', ['device_trusted_or_mode_notify']],
@@ -212,7 +212,7 @@ final class Machines
                     ['active', 'revoked', 'revoke', 'contract-author'],
                     ['active', 'expired', 'expire', 'contract-author', ['past_expires_at']],
                 ]),
-            'account-recovery' => self::m('account-recovery', '0.4.0', 'requested', ['completed', 'rejected', 'expired'],
+            'account-recovery' => self::m('account-recovery', '0.5.0', 'requested', ['completed', 'rejected', 'expired'],
                 ['requested', 'awaiting_email', 'awaiting_proof', 'awaiting_approval', 'ready', 'completed', 'rejected', 'expired'], [
                     ['requested', 'awaiting_email', 'start_self_service', 'contract-author', ['recovery_email_matches']],
                     ['requested', 'awaiting_approval', 'start_attested', 'contract-author', ['requester_holds_attester_role', 'evidence_present']],
@@ -227,7 +227,7 @@ final class Machines
                     ['ready', 'completed', 'complete', 'contract-author', ['new_phone_grant_consumed', 'new_phone_unbound']],
                     ['ready', 'expired', 'expire', 'contract-author', ['past_deadline']],
                 ]),
-            'passkey' => self::m('passkey', '0.4.0', 'active', ['revoked'], ['active', 'suspended', 'revoked'], [
+            'passkey' => self::m('passkey', '0.5.0', 'active', ['revoked'], ['active', 'suspended', 'revoked'], [
                     ['active', 'suspended', 'counter_regressed', 'contract-author', ['passkey_counter_clone_suspected']],
                     ['active', 'revoked', 'revoke', 'contract-author', ['holder_passkey_grant_or_operator_revoke']],
                     ['suspended', 'revoked', 'revoke', 'contract-author', ['holder_passkey_grant_or_operator_revoke']],

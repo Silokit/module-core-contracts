@@ -41,7 +41,7 @@ final class AuthenticationRules
     public const PASSKEY_ID = '/^pky_[0-9A-HJKMNP-TV-Z]{26}$/D';
     public const PASSKEY_CHALLENGE_ID = '/^pkc_[0-9A-HJKMNP-TV-Z]{26}$/D';
     public const SESSION_ASSURANCE = ['code' => 'single_factor', 'channel_assertion' => 'single_factor', 'code_and_passkey' => 'phishing_resistant'];
-    private const ASSURANCE_RANK = ['single_factor' => 1, 'phishing_resistant' => 2];
+    private const ASSURANCE_RANK = ['delegated' => 0, 'single_factor' => 1, 'phishing_resistant' => 2]; // D73 AG6: an agent never meets a step-up
     public const LIMIT_WINDOWS = ['per_target_hour' => 3600, 'per_target_day' => 86400, 'per_ip_minute' => 60,
         'per_scope_minute' => 60, 'global_minute' => 60, 'phone_match_per_asker_hour' => 3600, 'phone_match_per_phone_hour' => 3600,
         'phone_match_per_silo_hour' => 3600];

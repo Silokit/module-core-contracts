@@ -12,6 +12,7 @@ namespace SiloKit\Contracts\Identifier;
 enum IdType: string
 {
     case Account = 'account';
+    case AgentClient = 'agent-client';
     case Audit = 'audit';
     case Case_ = 'case';
     case Change = 'change';
@@ -20,6 +21,7 @@ enum IdType: string
     case ControlEntry = 'control-entry';
     case Correlation = 'correlation';
     case Decision = 'decision';
+    case Delegation = 'delegation';
     case Deployment = 'deployment';
     case Dispute = 'dispute';
     case DomainConnection = 'domain-connection';
@@ -67,9 +69,9 @@ enum IdType: string
     public function prefix(): string
     {
         return match ($this) {
-            self::Account => 'acc_', self::Audit => 'aud_', self::Case_ => 'cas_', self::Change => 'chg_',
+            self::Account => 'acc_', self::AgentClient => 'agc_', self::Audit => 'aud_', self::Case_ => 'cas_', self::Change => 'chg_',
             self::Client => 'cli_', self::Connection => 'chn_', self::ControlEntry => 'ctl_', self::Correlation => 'cor_',
-            self::Decision => 'dec_', self::Deployment => 'dpl_', self::Dispute => 'dsp_', self::Domain => 'dom_', self::DomainConnection => 'dcn_',
+            self::Decision => 'dec_', self::Delegation => 'dlg_', self::Deployment => 'dpl_', self::Dispute => 'dsp_', self::Domain => 'dom_', self::DomainConnection => 'dcn_',
             self::EscrowLeg => 'leg_', self::Escrow => 'esc_', self::Event => 'evt_', self::Evidence => 'evd_',
             self::FeeEntitlement => 'fee_', self::FeeRule => 'fer_', self::Freeze => 'frz_', self::Gig => 'gig_', self::GigApplication => 'gap_', self::InboundMessage => 'inb_',
             self::Journal => 'jnl_', self::Message => 'msg_', self::ModuleInstallation => 'mdi_', self::Operation => 'opr_',

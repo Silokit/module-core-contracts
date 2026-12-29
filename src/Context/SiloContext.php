@@ -39,4 +39,15 @@ final class SiloContext
         return new self($this->siloId, $this->principal, $this->requestId, $this->correlationId,
             $this->security->withInitiatedVia(InitiatedVia::Assistant), $this->roles, $this->connection, $this->membershipVerifiedAt);
     }
+
+    /**
+     * The same context for a request an outside agent makes for the person under a delegation (D73 AG6). Only Core
+     * calls this, after resolving a live delegation from an `agent` token; Policy then checks the delegation before
+     * any rule (policy.agent-client) and audit records "by agent X for person Y". The actor stays the person.
+     */
+    public function forAgent(Id $agentClientId, Id $delegationId): self
+    {
+        return new self($this->siloId, $this->principal, $this->requestId, $this->correlationId,
+            $this->security->withAgent($agentClientId, $delegationId), $this->roles, $this->connection, $this->membershipVerifiedAt);
+    }
 }

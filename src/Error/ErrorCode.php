@@ -50,6 +50,7 @@ enum ErrorCode: string
     case RecipientUnavailable = 'RECIPIENT_UNAVAILABLE';
     case AssuranceRequired = 'ASSURANCE_REQUIRED';
     case ErasureUnavailable = 'ERASURE_UNAVAILABLE';
+    case ScopeNotGranted = 'SCOPE_NOT_GRANTED';
     case InternalError = 'INTERNAL_ERROR';
 
     public function httpStatus(): int
@@ -57,7 +58,7 @@ enum ErrorCode: string
         return match ($this) {
             self::ValidationFailed, self::IdempotencyKeyRequired, self::WebhookRejected => 400,
             self::Unauthenticated, self::AssuranceRequired => 401,
-            self::PolicyDenied, self::FieldWithheld, self::PersonaInvalid, self::SiloAccessDenied, self::SiloSuspended,
+            self::PolicyDenied, self::FieldWithheld, self::ScopeNotGranted, self::PersonaInvalid, self::SiloAccessDenied, self::SiloSuspended,
             self::RealMoneyBlocked, self::ModuleUntrusted => 403,
             self::ResourceNotFound => 404,
             self::IdempotencyConflict, self::IdempotencyInProgress, self::InvalidTransition,
